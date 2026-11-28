@@ -33,3 +33,8 @@ data/outputs/ollama-v1/variance/variance_generations*.jsonl
 data/outputs/ollama-v1/variance/flip_check_sheet*.csv
 data/annotations/ollama-v1-standin/
 data/calibration/pilot/standin/
+# ollama-v1 adjudication files hold problem text: local only
+data/annotations/ollama-v1/TO_ADJUDICATE.csv
+data/annotations/ollama-v1/ADJUDICATE.xlsx
+data/annotations/ollama-v1/adjudicated.csv
+data/annotations/ollama-v1/blank_*/

@@ -7,6 +7,18 @@ and this project uses semantic versioning where applicable.
 
 ## [Unreleased]
 
+### Main-study labels in; joint-adjudication workbook (2026-11-27)
+- Both main-study sheets are labelled and imported: A 693 of 693 rows, B 692 of 692, with 0 validation problems and the item text unchanged. The blank sheets are kept locally in `data/annotations/ollama-v1/blank_2026-11-20/`.
+- Agreement on the 323 shared items, before adjudication:
+  - SAFE: raw 85.4%, κ 0.68, AC1 0.74.
+  - Math fidelity: κ 0.25, AC1 0.72. Leakage level (quadratic-weighted): κ 0.77.
+  - On all 47 items where the SAFE calls differ, B made the stricter call.
+- The sheets are not copies of the AI stand-in labels: they match it on all six key labels for 48% (A) and 53% (B) of rows.
+- `scripts/adjudication_sheet.py` (new): `export` turns `TO_ADJUDICATE.csv` into `ADJUDICATE.xlsx`; `apply` writes the decisions back into the `*_final` columns, with the v1.2 validation. 4 new tests.
+  - The 157 disagreements fall into four groups: G1, SAFE differs (47); G2, both not SAFE but a math or solvability label differs (44); G3, only the leakage level differs (23); G4, only presentation differs (43).
+  - Proposed tie-breaks: T1 takes the higher leakage level (G3), T2 the lower presentation score (G4). Both apply only if A and B adopt them.
+- `.gitignore`: ignore the ollama-v1 `TO_ADJUDICATE.csv`, `ADJUDICATE.xlsx` and `adjudicated.csv`, and the blank-sheet backup. They hold problem text.
+
 ### Audit fixes; script split between Cathy and Harshit (2026-11-20, evening)
 - `docs/results/AUDIT_2026-11-20.md`: a read-only audit of all plans, results and claims, with the status of every planned method.
   - The bandits, CRC/LTT, the audit game, PPI, the cascade, the judge matrix, distillation and the trained checker are coded and tested, but have run only on stand-in labels.
