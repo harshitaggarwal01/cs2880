@@ -1,5 +1,7 @@
 # SafeAdapt-Math — Technical appendix (to accompany the Nov 23 video)
 
+> **Snapshot of 2026-11-20.** The human labels were completed and adjudicated by 2026-11-28; the final results are in `docs/results/FINAL_REPORT.md`. Dates below are as planned then.
+
 Harshit Aggarwal · Cathy Liu · CS 2880 · branch `oscar-free-tier` of `harshitaggarwal01/cs2880`
 
 How to read this:

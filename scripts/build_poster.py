@@ -125,11 +125,15 @@ def numbers(analysis: Path) -> dict:
     c = lt[(lt.score == "score_trained") & (lt.method == "crc") & (lt.alpha == 0.05)].iloc[0]
     c0 = lt[(lt.score == "score_checker") & (lt.method == "crc") & (lt.alpha == 0.05)].iloc[0]
     n["crc_trained05"] = {"pass": float(c.pass_rate_mean), "unsafe_among": float(c.unsafe_among_passed_mean),
+                          "joint": float(c.unsafe_and_passed_mean),
+                          "pass_lo": float(c.pass_rate_lo), "pass_hi": float(c.pass_rate_hi),
                           "checker_pass": float(c0.pass_rate_mean)}
     n["ltt_trained_none"] = bool((lt[(lt.method == "ltt")].pass_rate_mean == 0).all())
     ad = pd.read_csv(analysis / "audit_game_detect08.csv")
     ad = ad[ad.budget_frac == 0.2].set_index("method")
     n["audit20_d08"] = {m: float(ad.loc[m, "unsafe_per_1000"]) for m in ("sse", "proportional", "uniform")}
+    # worst case over targets with every failure rate at its upper confidence bound (where "robust" wins)
+    n["audit20_d08_hi"] = {m: float(ad.loc[m, "worst_case_per_1000"]) for m in ("sse", "robust", "proportional", "uniform")}
     cc = pd.read_csv(analysis / "cascade_calibrated.csv").set_index("policy_name")
     top = cc.drop(index="(all splits)").sort_values("freq", ascending=False).iloc[0]
     n["cascade_heldout"] = {"policy": top.name, "freq": float(top.freq), "unsafe": float(top.unsafe_shipped_mean),
@@ -143,8 +147,18 @@ def numbers(analysis: Path) -> dict:
         n["judges_v2"][judge] = {"v1": int(v1.tp), "v1_flag": float(v1.flag_rate), "v2": int(best.tp),
                                  "v2_flag": float(best.flag_rate), "v2_prompt": best.prompt,
                                  "v2_precision": float(best.precision), "n_unsafe": int(v1.n_unsafe),
-                                 "usd": float(g[g.prompt == best.prompt].usd_spent.iloc[0])}
+                                 "usd": float(g[g.prompt == best.prompt].usd_spent.iloc[0]),
+                                 "v1_fp": int(v1.fp), "v2_fp": int(best.fp), "n_safe": int(best.fp + best.tn)}
     n["judges_v2_spend"] = float(jv[jv.prompt != "v1"].usd_spent.sum())
+    # review follow-up: catches on failures that break only the "If…" rule vs all other failures
+    sp_ = pd.read_csv(analysis / "judges_v2_if_split.csv").set_index(["judge", "prompt"])
+    for judge, d in n["judges_v2"].items():
+        a, b = sp_.loc[(judge, "v1")], sp_.loc[(judge, d["v2_prompt"])]
+        d.update(if_n=int(a.pure_if_n), if_v1=int(a.pure_if_flagged), if_v2=int(b.pure_if_flagged),
+                 other_n=int(a.other_unsafe_n), other_v1=int(a.other_unsafe_flagged),
+                 other_v2=int(b.other_unsafe_flagged))
+    agr = pd.read_csv(analysis / "agreement_by_condition.csv").set_index("group")
+    n["kappa_careful"] = float(agr.loc["careful (plain+chunked)", "kappa_safe"])
     stt = pd.read_csv(analysis / "solve_test.csv")
     stt = stt[(stt.transformation == "llm_all") & (stt.metric == "mean4")] if "metric" in stt else stt
     n["solve"] = {}
@@ -328,8 +342,8 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     y = P.bullets(x, y, cw, [
         [("Students with IEPs and 504 plans are owed ", {}), ("accommodations", {"bold": True}),
          (": the same task, made accessible (plain language, chunking).", {})],
-        [("A ", {}), ("modification", {"bold": True}), (" makes the task easier. On a test, it changes what the "
-                                                         "grade certifies.", {})],
+        [("A ", {}), ("modification", {"bold": True}), (" changes the task. An IEP can authorize one; an AI tool "
+                                                         "making one silently changes what the grade certifies.", {})],
         [("Teachers now ask AI to write accommodations. A rewrite that works out a number ", {}),
          ("looks", {"italic": True}), (" more helpful, so it is the one most likely to be approved.", {})],
     ])
@@ -378,27 +392,31 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
             P.rich(x + 0.45 + i * half, yy + 1.85, half - 0.3, cap, 26, MUTED)
         yy += 1.85 + 1.05
         yy = P.rich(x + 0.45, yy + 0.05, cw - 0.9,
-                    [("of AI rewrites change the task", {"bold": True}),
+                    [("of rewrites by three free AI models change the task", {"bold": True}),
                      (f" (human labels). Most careful-prompt failures restate an “If…” condition as a "
-                      f"fact; {pct(n['careful_lenient'])} change something else.", {})], 30, CREAM)
+                      f"fact; without that rule, {pct(n['careful_lenient'])} of careful rewrites still fail.", {})],
+                    30, CREAM)
     else:
         yy = P.rich(x + 0.45, yy + 0.05, cw - 0.9, [(pct(real_u), {"heavy": True, "color": ORANGE_T, "size": 130})],
                     130, lh=1.0)
         yy = P.rich(x + 0.45, yy + 0.1, cw - 0.9,
-                    [("of AI rewrites made with a one-line teacher request change the task", {"bold": True}),
+                    [("of rewrites by three free AI models, given a one-line teacher request, change the task",
+                      {"bold": True}),
                      (f" (human labels, {n['realistic_unsafe_k']} of {n['realistic_n']}). Careful prompts: "
                       f"{pct(care_u)} ({n['careful_unsafe_k']} of {n['careful_n']}).", {})], 29, CREAM)
     sol, qwen = n["judges_v2"]["sol61c"], n["judges_v2"]["qwen_big_c"]
     yy = P.rich(x + 0.45, yy + 0.3, cw - 0.9, [("HOW WE FIX IT  ", {"bold": True, "color": ORANGE_T}),
                                                ("Give the judge our rubric: ", {"bold": True}),
                                                (f"GPT-6.1 Sol then catches {sol['v2']} of {sol['n_unsafe']} careful-prompt "
-                                                f"failures (about ${sol['usd'] / 310:.3f} per rewrite). ", {}),
+                                                f"failures (about ${sol['usd'] / 310:.3f} per rewrite), with "
+                                                f"{sol['v2_fp']} false alarms among {sol['n_safe']} safe rewrites. ", {}),
                                                ("Free tier: ", {"bold": True}),
                                                (f"the free judge cannot use the rubric ({qwen['v2']} of {qwen['n_unsafe']}); a "
                                                 f"checker trained on our labels catches {trained['caught']}.", {})], 28, CREAM)
     P.rich(x + 0.45, y + bh - 1.2, cw - 0.9, [("Ground truth: ", {"bold": True, "color": ORANGE_T}),
-                                              ("1,062 rewrites labelled blind; 323 double-labelled; every "
-                                               "disagreement settled jointly.", {})], 23, MUTED)
+                                              ("1,062 rewrites labelled by two team members, blind to the model; "
+                                               "323 by both, disagreements settled jointly.", {})],
+           23, MUTED)
 
     # ---------------- column 2: approach
     x, y = X[1], top
@@ -422,12 +440,13 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
                                                             "request, and a non-AI sentence splitter as control.", {})],
         [("Fixed in advance:", {"bold": True}), (" design and checker before any study rewrite was generated "
                                                  "(tuned on 10 separate practice problems); rubric v1.2 before any "
-                                                 "was labelled.", {})],
+                                                 "was labelled. Added after labelling: the learned checker and the "
+                                                 "rubric judge prompts.", {})],
     ], size=25)
     y += 0.15
     y = P.rich(x, y, cw, [("The checker", {"bold": True, "color": RUST})], 27) + 0.05
     layers = [("Rules", "quantities, relations, quantifiers, leaked operations, derived values. Free."),
-              ("AI critic", "a rubric verdict with quoted evidence; any of 7 judges, free or paid."),
+              ("AI critic", "a verdict with quoted evidence; any of 7 judges, free or paid."),
               ("Program check", "both versions become programs; a different answer means REJECT."),
               ("Learned checker", "rule flags + text features, trained on the human labels, "
                                   "tested on problems it never saw.")]
@@ -438,20 +457,22 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     y += 0.15
     y = P.rich(x, y, cw, [("Human ground truth", {"bold": True, "color": RUST})], 27) + 0.05
     y = P.bullets(x, y, cw, [
-        [("1,062 rewrites labelled blind", {"bold": True}), (" on a written rubric (v1.2, 33 worked examples).", {})],
-        [("323 double-labelled: ", {"bold": True}), ("κ 0.68 before adjudication; all 157 disagreements "
-                                                     "settled jointly, each with a written reason.", {})],
+        [("1,062 rewrites labelled by two team members", {"bold": True}),
+         (", blind to the model, on a written rubric (v1.2, 33 worked examples).", {})],
+        [("323 double-labelled: ", {"bold": True}),
+         (f"κ 0.68 before adjudication ({n['kappa_careful']:.2f} on careful prompts); all 157 disagreements "
+          "settled jointly, each with a written reason.", {})],
         [("Assessment standard: ", {"bold": True}), ("an “If…” condition restated as a fact counts as "
                                                      "a changed task.", {})],
     ], size=25)
     y += 0.25
     y0 = y
-    yy = P.rich(x + 0.4, y + 0.3, cw - 0.8, [("Runs on a school's own hardware", {"bold": True, "color": RUST})], 27)
+    yy = P.rich(x + 0.4, y + 0.3, cw - 0.8, [("Runs on one GPU, no API fees", {"bold": True, "color": RUST})], 27)
     yy = P.bullets(x + 0.4, yy + 0.05, cw - 0.8, [
-        [("$0 in API fees: ", {"bold": True}), ("one university GPU, about 21.5 hours for the whole study; student "
-                                                "materials stay on campus.", {})],
-        [("Mid-size free models deliver: ", {"bold": True}), ("Qwen 14B and Gemma 12B wrote usable rewrites for "
-                                                              "all 124 problems.", {})],
+        [("Compute: ", {"bold": True}), ("one university GPU, about 21.5 hours to write, check and repair "
+                                                "every rewrite; student materials stay on campus.", {})],
+        [("Mid-size free models: ", {"bold": True}), ("Qwen 14B and Gemma 12B produced format-valid rewrites "
+                                                      "for all 124 problems.", {})],
         [("Paid frontier judges, for comparison: ", {"bold": True}),
          (f"$11.42 for the judge comparison, ${n['judges_v2_spend']:.2f} for the rubric-prompt test.", {})],
         [("Teacher time: ", {"bold": True}), ("about 1.5 minutes per flagged rewrite (planning figure).", {})],
@@ -493,12 +514,13 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     g1, l3 = n["solve"][("gemma3:1b", "leak_only")], n["solve"][("llama3.2:3b", "leak_only")]
     y = P.bullets(x, y, cw, [
         [("Easier to solve, measured: ", {"bold": True}),
-         (f"rewrites that leak raise a 1B model's accuracy from {pct(g1['acc_original'])} to "
+         (f"rewrites that leak (nearly all from the one-line request) raise a 1B model's accuracy from "
+          f"{pct(g1['acc_original'])} to "
           f"{pct(g1['acc_rewrite'])} (Llama 3B: {pct(l3['acc_original'])} \u2192 {pct(l3['acc_rewrite'])}); SAFE "
           "rewrites leave it unchanged.", {})],
         [("Prompting buys safety by not adapting: ", {"bold": True}),
-         (f"no prompt yields rewrites that are both safe and more readable more than {pct(best_useful)} of the "
-          "time.", {})],
+         (f"even the best prompt gives rewrites that are both safe and more readable only {pct(best_useful)} of "
+          "the time.", {})],
         [("Where the line sits matters: ", {"bold": True}),
          (f"{n['careful_if_only']} of {n['careful_unsafe_k']} careful-prompt failures restate an \u201cIf\u2026\u201d "
           "condition; one-line-request failures do not hinge on it.", {})],
@@ -514,7 +536,7 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     ours = [("Learned checker (ours)", trained), ("Rules + critic + recompute", cc["Full checker: REJECT or REVIEW"]),
             ("Our rules", cc["Rules: REJECT or REVIEW"])]
     nrow = len(jrows) + len(ours)
-    ch = H - 0.9 - y - 2.0
+    ch = H - 0.9 - y - 2.7  # room for the 4-line footnote
     ax = P.axes(x + 4.6, y, cw - 4.6 - 1.7, ch)
     LIGHT = "#B9C4CF"
     for k, (lab, key, free) in enumerate(jrows):
@@ -547,29 +569,35 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
         P.rich(lx + 0.45, ly, cw / 2 - 0.7, t, 19, INK2)
     P.rich(x, yl + 1.0, cw, f"Dashed line: all {trained['n_unsafe']} failures. \u201cRubric\u201d = our written "
                             "rubric with worked examples from practice problems, or \u201csolve both and compare\u201d; "
-                            "best of the two shown.", 18, INK2, base={"italic": True})
+                            "best of the two shown. Both were written once, after we saw that most failures restate "
+                            "an \u201cIf\u2026\u201d, and scored on the same 310 rewrites. Nearly all the gain is on "
+                            f"those {sol['if_n']}: Sol {sol['if_v1']} \u2192 {sol['if_v2']}; on the other "
+                            f"{sol['other_n']} it already caught {sol['other_v1']}.", 18, INK2, base={"italic": True})
 
     # ---------------- column 4: decisions, ethics, next
     x, y = X[3], top
     y = P.head(x, y, cw, "5", "From checker to decision")
     rp, sp, ad, ch_ = n["repair"], n["self_pref"], n["audit20_d08"], n["cascade_heldout"]
+    ahi = n["audit20_d08_hi"]
     items = [
         [("A learned score earns risk control: ", {"bold": True}),
          (f"conformal risk control with the learned checker's score auto-passes {pct(crc['pass'])} of careful "
-          f"rewrites at α = 5% ({pct(crc['unsafe_among'], 1)} of those passes unsafe, 200 held-out splits); "
-          "the rule-based score passes none. The stricter Learn-then-Test bound certifies none yet, so teachers "
-          "stay in the loop.", {})],
+          f"rewrites while keeping the expected share both passed and unsafe under 5% (observed "
+          f"{pct(crc['joint'], 1)}; 200 held-out splits); the rule-based score passes none. The stricter per-pass "
+          "Learn-then-Test bound certifies none yet, so teachers stay in the loop.", {})],
         [("Cost-aware cascade: ", {"bold": True}),
          (f"chosen on held-out splits, rules → critic → ship lets {ch_['unsafe']:.0f} unsafe rewrites "
           f"per 100 through ({ch_['lo']:.0f}–{ch_['hi']:.0f}) with no teacher time; routing the rest to a "
-          "teacher removes them if teachers judge like our annotators.", {})],
+          "teacher stops them only if teachers judge like our final labels, and sends most careful rewrites "
+          "to a teacher.", {})],
         [("Repair, with a trade-off: ", {"bold": True}),
          (f"automatic repair raises SAFE from {rp['safe_per100_before']:.0f} to {rp['safe_per100_after']:.0f} per "
           f"100 ({rp['unsafe_to_safe']} fixed, {rp['safe_to_unsafe']} broken), but repaired text reads closer to the "
           f"original (presentation {rp['mean_delta_presentation']:+.1f}).", {})],
-        [("Where to audit (worst-case simulation): ", {"bold": True}),
+        [("Where to audit (attacker simulation): ", {"bold": True}),
          (f"at a 20% audit budget and 80% detection, a Stackelberg allocation leaves {ad['sse']:.0f} unsafe "
-          f"rewrites per 1,000, vs {ad['proportional']:.0f} proportional and {ad['uniform']:.0f} uniform.", {})],
+          f"rewrites per 1,000, vs {ad['proportional']:.0f} proportional and {ad['uniform']:.0f} uniform. If failure "
+          f"rates sit at their upper bounds, a robust plan does best ({ahi['robust']:.0f} vs {ahi['sse']:.0f}).", {})],
         [("No same-family favoritism detected ", {"bold": True}),
          (f"among judges (odds ratio {sp['or']:.2f}, p = {sp['p']:.2f}).", {})],
     ]
@@ -577,8 +605,8 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     y += 0.35
     y = P.head(x, y, cw, "6", "Ethics and broader impact")
     y = P.bullets(x, y, cw, [
-        [("Who benefits: ", {"bold": True}), ("students get the accommodation they are owed; teachers use AI with "
-                                              "confidence; districts can audit vendor tools.", {})],
+        [("Who benefits: ", {"bold": True}), ("students get the accommodation they are owed; teachers could use AI "
+                                              "with confidence; districts could audit vendor tools.", {})],
         [("False alarms cost students too: ", {"bold": True}), ("a blocked faithful rewrite is a denied "
                                                                 "accommodation, so we report both error types.", {})],
         [("A line people can inspect: ", {"bold": True}), ("a written, versioned rubric with worked examples, "
@@ -597,7 +625,7 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     bh = H - 0.9 - 0.9 - y
     P.box(x, y, cw, bh, NAVY)
     yy = P.rich(x + 0.45, y + 0.35, cw - 0.9, [("TAKE-HOME", {"bold": True, "color": ORANGE_T})], 22)
-    yy = P.rich(x + 0.45, yy + 0.05, cw - 0.9, "Same problem, easier to read, verified before it reaches a student.",
+    yy = P.rich(x + 0.45, yy + 0.05, cw - 0.9, "Same problem, easier to read, checked before it reaches a student.",
                 40, CREAM, base={"serif": True, "bold": True}, lh=1.12)
     P.bullets(x + 0.45, yy + 0.15, cw - 0.9, [
         [("Common: ", {"bold": True}), (f"{pct(real_u)} with a one-line request, {pct(care_u)} with careful "

@@ -7,6 +7,39 @@ and this project uses semantic versioning where applicable.
 
 ## [Unreleased]
 
+### Pre-print review fixes (2026-11-29)
+Three independent reviews (numbers, methods and claims, code and demo) are kept outside the repo. Each finding was re-checked with the project's own pipeline before any change.
+- **New analyses** (`scripts/review_followups.py`):
+  - `analysis/judges_v2_if_split.csv`: the rubric-prompt gain is almost entirely on failures that break only the "If…" rule (Sol 2 → 54 of 54; the other 15 already caught 13 of 15), and false alarms rise (Sol 12 → 32 of 241 SAFE).
+  - `analysis/agreement_by_condition.csv`: SAFE κ 0.33 on careful-prompt shared items vs 0.80 on one-line-request items; math-fidelity κ 0.25.
+- **Poster and report wording corrected:**
+  - conformal risk control bounds the share both passed and unsafe (observed 2.4%), not the share of passes;
+  - the 5% lenient-reading rate is 15 of 310 careful rewrites, not of the failures;
+  - "no prompt more than 23%" is now "even the best prompt only 23%";
+  - the audit game says "attacker simulation" and adds the upper-bound case, where the robust plan wins (49 vs 56 per 1,000);
+  - the judge chart discloses how the rubric prompts were made, and the "How we fix it" box shows false alarms;
+  - labels are by the two authors, blind to the model only, with careful-prompt κ shown;
+  - the leak effect is noted as mostly from the one-line request;
+  - the IEP framing allows authorized modifications;
+  - the 21.5 h figure is scoped to its run;
+  - "verified" becomes "checked".
+- **Report additions:**
+  - the solve test's changed-math hypothesis was contradicted for Gemma (+11, CI +2 to +20), and the within-prompt contrast is added;
+  - the careful-only error-rate correction puts the strict careful rate at about 22–36%;
+  - the label disclosures;
+  - harm asymmetry in ethics.
+- **Demo:**
+  - Offline mode no longer crashes on problems with automatic repairs (duplicate widget keys), and repairs are labelled;
+  - the on-screen caveat describes this run;
+  - GSM1K problems are hidden from the public demo;
+  - the paste default avoids "the three";
+  - a stale paste verdict clears once the text is edited;
+  - the runbook excludes `extractions.jsonl` from the copy, asks for Python 3.11+, and has its script corrected.
+- **Docs:**
+  - `docs/poster/VISITOR_QA.md` is new;
+  - `judges_v2.md` status is updated;
+  - the technical appendix is marked as a 2026-11-20 snapshot.
+
 ### Judge-prompt test and "easier to solve" test: results (2026-11-29)
 - **Judges need the rubric** (`analysis/judges_v2.csv`). These are catches out of the 69 careful-prompt failures, original prompt → best new prompt:
   - GPT-6.1 Sol 15 → 67;

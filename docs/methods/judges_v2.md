@@ -2,7 +2,9 @@
 
 `scripts/judges_v2.py` · paid judges: `sbatch scripts/judges_v2.sbatch` (CPU, $12 hard cap) · optional free judge: `sbatch scripts/judges_v2_free.sbatch` (GPU) · tests: `.venv/bin/python -m unittest tests.test_judges_v2`
 
-**Status.** Built on 2026-11-28 and not run yet: no API call has been made. Treat it as an additional analysis. The prespecified results (primary critic `qwen_big_c` with `critic_v1`) and every existing verify file stay as they are.
+**Status.** Built on 2026-11-28 and run on 2026-11-28/29: all four paid judges and the free Qwen3 32B judge, on all 310 items with both prompts. The paid run used a $18 cap (`CAP=18`, approved by the owner) and spent $9.19. Results: `analysis/judges_v2.csv`, the "If…" split in `analysis/judges_v2_if_split.csv` (`scripts/review_followups.py`), and `docs/results/FINAL_REPORT.md` §5.4. This is an additional analysis, added after labelling; the prespecified results (primary critic `qwen_big_c` with `critic_v1`) and every existing verify file stay as they are.
+
+**Limits.** The prompts were written once, but after we knew that most careful-prompt failures were "If…" restatements; they are scored on the same 310 rewrites, and the poster shows the better of the two per judge. The spend cap is checked per job, so jobs running at the same time could in principle overshoot it together (this run did not).
 
 ## Why
 On the 310 labelled careful-prompt rewrites (plain + chunked, first pass; 69 human-UNSAFE), the primary critic catches 5 of 69, and the four paid judges catch 12–15 (critic verdict not SAFE; `analysis/critic_matrix`). A reviewer points out that `prompts/critic_v1.txt` says "Do not solve the problem except as needed to check equivalence". That line may be what holds the judges back. This ablation keeps the judge models and settings fixed and changes only the prompt.

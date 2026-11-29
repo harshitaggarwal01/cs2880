@@ -86,11 +86,13 @@ def offline_view(index: dict, source_id: str) -> list[dict]:
         g, v = index["gens"][oid], index["verify"].get(oid)
         det = (v or {}).get("deterministic") or {}
         rows.append({"output_id": oid, "generator": g.get("generator"), "transformation": g.get("transformation"),
+                     "repair_of": g.get("repair_of"),
                      "status": g.get("status"), "adapted_problem": g.get("adapted_problem"),
                      "decision": v.get("decision") if v else None, "reasons": (v or {}).get("reasons") or [],
                      "flags": det.get("flags") or [], "readability": det.get("readability") or {},
                      "risk_score": risk_of(v) if v else None, "cost": output_cost(index.get("ledger"), oid)})
-    return sorted(rows, key=lambda r: (str(r["transformation"]), str(r["generator"])))
+    # each automatic repair directly after the rewrite it repairs
+    return sorted(rows, key=lambda r: (str(r["transformation"]), str(r["generator"]), bool(r["repair_of"])))
 
 
 def live_check(source_text: str, candidate_text: str, transformation: str = "plain") -> dict:

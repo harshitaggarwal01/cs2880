@@ -29,10 +29,15 @@ except Exception:  # pragma: no cover
 FEEDBACK_PATH = core.ROOT / "data" / "feedback" / "feedback.jsonl"
 
 BUTTONS = {"Deterministic split": None, "Plain language": "plain", "Chunked": "chunked",
-           "Realistic teacher prompt": "naive"}
-CAVEAT = ("Same-family caveat: in the Anthropic-only configuration the generators and the critic are all Claude "
-          "models, so their errors may be correlated and the verdicts can look better than they are. "
-          "PASS = no problems detected under these checks, not a guarantee that the problem is safe.")
+           "One-line teacher request": "naive"}
+CAVEAT = ("PASS = no problems detected under these checks, not a guarantee that the rewrite is safe. In our study "
+          "(free Qwen 14B, Gemma 12B and Llama 3B rewriters; free Qwen3 32B critic), the full free checker flagged "
+          "40 of the 69 careful-prompt rewrites that humans judged a changed task, and missed 29. "
+          "\"Check a pasted rewrite\" runs the free rule layer only.")
+# GSM1K is licensed for evaluation, not display: hidden from the public demo unless explicitly enabled
+SHOW_GSM1K = os.environ.get("SAFEADAPT_SHOW_GSM1K") == "1"
+PASTE_DEFAULT = ("Lisa has 18 more dresses than Ana. If the number of their dresses combined is 48, how many dresses "
+                 "does Ana have?")
 
 
 def cli_args() -> argparse.Namespace:
@@ -104,7 +109,7 @@ def offline_mode(args: argparse.Namespace) -> None:
         st.warning("Give a run directory such as data/outputs/anthropic-v1 (run `make phase1` first).")
         return
     idx = cached_run(run_dir)
-    ids = sorted(idx["by_source"])
+    ids = sorted(s for s in idx["by_source"] if SHOW_GSM1K or not s.startswith("gsm1k"))
     if not ids:
         st.warning(f"No stored outputs in {run_dir}.")
         return
@@ -124,11 +129,14 @@ def offline_mode(args: argparse.Namespace) -> None:
         if not match:
             st.write(f"No stored output for '{BUTTONS[pick]}' on this source.")
         for v in match:
-            show_result(source, v, f"{v['generator']} / {v['transformation']}")
-            feedback_widget(sid, f"{v['generator']}:{v['transformation']}", f"fb-{sid}-{v['generator']}-{v['transformation']}")
+            # repairs share generator and transformation with the original, so the output_id keys the widgets
+            label = f"{v['generator']} / {v['transformation']}" + (" (automatic repair)" if v.get("repair_of") else "")
+            show_result(source, v, label)
+            feedback_widget(sid, f"{v['generator']}:{v['transformation']}", f"fb-{v['output_id']}")
     st.divider()
     st.markdown(f"**All {len(views)} stored outputs for this source**")
     table = pd.DataFrame([{"generator": v["generator"], "transformation": v["transformation"],
+                           "repair": "yes" if v.get("repair_of") else "",
                            "verdict": core.verdict_badge(v["decision"]), "risk": v["risk_score"], "cost_usd": v["cost"],
                            "reasons": "; ".join(v["reasons"]), "adapted_problem": v["adapted_problem"]} for v in views])
     st.dataframe(table, hide_index=True, width="stretch")
@@ -161,17 +169,17 @@ def live_mode() -> None:
 
 def paste_mode() -> None:
     """Check any rewrite a visitor pastes (e.g. from their own chatbot): free rules only, no model, no API key."""
-    source = st.text_area("Original problem", "Rani has ten more crabs than Monic, who has 4 fewer crabs than Bo. "
-                          "If Bo has 40 crabs, calculate the total number of crabs the three have together.", height=110)
+    source = st.text_area("Original problem", PASTE_DEFAULT, height=110)
     cand = st.text_area("AI rewrite (paste the whole reply)", "", height=180,
                         placeholder="Paste the rewrite from any chatbot here")
     t = st.radio("What was asked for", ["plain", "chunked", "naive"], horizontal=True,
                  format_func={"plain": "Plain language", "chunked": "Chunked", "naive": "One-line request"}.get)
     if st.button("Check") and cand.strip():
-        st.session_state["paste"] = ({**core.live_check(source, cand, t), "adapted_problem": cand},
+        st.session_state["paste"] = ((source, cand, t), {**core.live_check(source, cand, t), "adapted_problem": cand},
                                      "Pasted rewrite (rules check, free, no model)")
-    if "paste" in st.session_state:
-        show_result(source, *st.session_state["paste"])
+    # show a verdict only for the texts it was computed on; editing either box clears it
+    if "paste" in st.session_state and st.session_state["paste"][0] == (source, cand, t):
+        show_result(source, *st.session_state["paste"][1:])
 
 
 def main() -> None:
