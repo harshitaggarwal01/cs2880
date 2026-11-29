@@ -25,6 +25,7 @@ The two authors labelled 1,062 rewrites, blind to the rewriter model; 323 were d
 - **Easier to solve, measured:** rewrites that leak (nearly all from the one-line request) raise a weak model's accuracy on the original question. Gemma 3 1B goes from 36% to 60%; Llama 3.2 3B from 78% to 86%. SAFE rewrites leave accuracy unchanged.
 - **AI judges need the rubric.** With a generic prompt, the judges catch 5–15 of the 69 careful-prompt failures. Given our written rubric, GPT-6.1 Sol catches 67, Claude Haiku 52 and Claude Sonnet 49. The free local Qwen 32B judge stays at 5. Almost all of the gain is on the "If…" rule, and false alarms rise (Sol: 12 → 32 of 241 safe rewrites); the prompts were scored on the same rewrites, so a held-out test comes next.
 - **A small checker trained on our labels** catches 55 of 69, tested on problems it never saw.
+- **Pre-registered held-out test** (62 new problems, one annotator): GPT-6.1 Sol with the rubric catches 40 of 43 failures at 15% false alarms, the learned checker 38, and risk control keeps rewrites both passed and unsafe at 1.6% (target ≤ 5%).
 - **Risk control:** with that checker's score, conformal risk control auto-passes 47% of careful-prompt rewrites while keeping the expected share both passed and unsafe under 5% (observed 2.4%). The rule-based score passes none.
 
 The free tier runs on one university GPU with no API fees.
@@ -284,6 +285,30 @@ Added 2026-11-29 (`src/active_ppi.py`, `docs/methods/active_ppi.md`, `analysis/a
 - Most of the saving comes from stratifying by rewriter × prompt (140 labels with no predictor at all); the learned checker and uncertainty-driven sampling save a further 18–24% at every budget. The free checker's flag adds nothing once the design is stratified.
 - `active_ppi.py plan` picks which items to label for a new tool (the §3.2 tools audit in `docs/plan/NEXT_PHASE.md`).
 - **Limits:** the population is our own labelled set, whose strata differ sharply (realistic prompt 85–98% unsafe, careful 8–40%), which favours stratification. The learned score was cross-fitted over problems, not rewriters, so the gain for a genuinely new tool may be smaller (width, not validity, is affected).
+
+### 5.10 Pre-registered held-out test
+
+Added 2026-11-29 (`scripts/heldout.py`, `docs/methods/heldout.md`, `docs/methods/heldout_prereg.json`, `analysis/heldout.csv`). The rubric judge prompts, the learned checker and conformal risk control were all built after labelling and scored on the same 310 rewrites. This test scores them on the 310 careful-prompt rewrites of the other 62 study problems, which had been generated but never labelled.
+
+- **Pre-registration.** Before any held-out label existed we froze and hashed: the learned checker (trained on the labelled set) and its flag rule, the risk-control threshold, the rule and original-prompt verdicts, a one-line "If…" pattern rule, and each judge's best prompt from the labelled set (`c067282`). The judges ran with those frozen prompts and never saw the labels; their verdict files are hashed too.
+- **Labels.** The first author labelled all 310 by hand, blind to model and prompt condition. The labels found 43 unsafe (13.9%, CI 7.7–20.3%), almost all "If…" restatements, and no leaks.
+
+| Held-out (43 unsafe of 310) | Caught | False alarms on safe rewrites | Labelled set |
+|---|---:|---:|---:|
+| **GPT-6.1 Sol, rubric ("solve both"; primary endpoint)** | **40 (93%, CI 83–100%)** | **15.0%** | 67 of 69, 13.3% |
+| Claude Sonnet 5.5, rubric + examples | 35 (81%) | 13.1% | 49 of 69 |
+| Claude Haiku 5.5, rubric + examples | 28 (65%) | 13.9% | 52 of 69 |
+| GPT-6 Luna, rubric + examples | 21 (49%) | 9.0% | 33 of 69 |
+| The same judges, original prompt | 2–9 | 3–12% | 12–15 of 69 |
+| Learned checker (same flag rate as the rules) | 38 (88%) | 28.5% | 55 of 69 |
+| One-line "If…" pattern rule | 39 (91%) | 9.7% | — |
+| Rules, REJECT or REVIEW | 21 (49%) | 34.8% | 25 of 69 |
+
+- **The judge result replicates.** Given the rubric, GPT-6.1 Sol catches 40 of 43 held-out failures at a similar false-alarm rate, against 2–9 for every judge with its original prompt.
+- **The learned checker generalises** to new problems (88% vs 80% on the labelled set).
+- **Risk control passes its check.** The pre-registered threshold auto-passes 65% of held-out rewrites, and 1.6% of rewrites are both passed and unsafe (CI 0–3.6%), under α = 5%. This is one held-out draw, not a coverage estimate.
+- **A one-line pattern rule does about as well** as Sol here (39 of 43 at 9.7% false alarms). The held-out failures are almost all the "If…" rule, which the pattern targets directly; it would miss leaks and other changes, of which these labels found none.
+- **Limits.** One annotator, who was the more lenient one on careful prompts in the main study (sensitivity 0.42 against the final labels), labelled the set in about 9 minutes, marking 252 of 310 ALL CLEAR; there is no second annotator. Recall here is recall on the failures this annotator flags, and the held-out unsafe rate is probably an underestimate.
 
 ## 6. Ethics and broader impact
 
