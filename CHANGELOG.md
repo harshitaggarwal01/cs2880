@@ -7,6 +7,30 @@ and this project uses semantic versioning where applicable.
 
 ## [Unreleased]
 
+### Review response: corrected claims, sensitivity analyses, revised poster (2026-11-28, night)
+- An independent adversarial review found four factual errors in the poster and report. All are fixed:
+  - the "40.4% of all 1,044 AI rewrites" figure (its strata include the control) is removed;
+  - "every PASS carries a statistical guarantee" is removed;
+  - "frozen before any study data existed" now reads: design and checker before generation, rubric v1.2 before labelling;
+  - "labelled blind by two annotators" now states that 323 items are double-labelled.
+- `src/review_extras.py` (new; 2 tests) writes:
+  - `judges_careful.csv`: every judge and checker layer on the 69 careful-prompt failures. Judges catch 5–15; rules 25; full checker 40; learned checker 55.
+  - `sensitivity.csv`:
+    - 56 of 69 careful-prompt failures hinge on the "If…" rule (22% → 5% under a lenient reading; one-line request 92% → 91%);
+    - A-only vs B-only rates;
+    - each annotator's sensitivity and specificity against the final labels.
+  - `ltt_trained.csv`: with the learned checker's score, CRC at α = 5% auto-passes 47% of careful rewrites, 4.5% of the passes being unsafe; the rule score passes none. LTT certifies none.
+  - `example_candidates_LOCAL_ONLY.md` (local only).
+- `audit_game_detect08.csv`: audit game with 80% detection. At a 20% budget it leaves 43 unsafe per 1,000, against 57 proportional and 79 uniform.
+- **Poster:**
+  - leads with both numbers (92% and 22%) and "How we fix it";
+  - new study example (`gsm8k-test-0178`);
+  - safe-and-useful bars;
+  - careful-only checker chart with flag rates;
+  - honest decision section.
+  - The fallback `SafeAdapt-Math_poster_fallback.pdf` leads with 92% (`--lead realistic`).
+- **Final report:** abstract and results rewritten, with sections on sensitivity, judges and decisions, and the nulls stated.
+
 ### Final results on human labels; poster; final report (2026-11-28)
 - Slurm job 9745927 (`scripts/human_methods.sbatch`) reran every label-dependent method on the final human labels. The aggregate outputs are in `data/outputs/ollama-v1/analysis/`.
 - **Headline:** with the realistic teacher prompt, 92% of AI rewrites change the task (277/300). Careful prompts: 22% (69/310; plain 15%, chunked 33%). Non-AI control: 5% (2/38). PPI++ stratum-weighted rate: 40.4% (36.3–44.6%).

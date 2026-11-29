@@ -1,0 +1,15 @@
+analysis,group,n,unsafe_strict,unsafe_lenient_if,if_only_items,sensitivity,specificity
+if_rule,chunked,124,0.3306451612903226,0.048387096774193505,36.0,,
+single_labelled,chunked | A only,44,0.2272727272727273,,,,
+single_labelled,chunked | B only,42,0.5,,,,
+if_rule,plain,186,0.15053763440860213,0.048387096774193505,20.0,,
+single_labelled,plain | A only,63,0.09523809523809523,,,,
+single_labelled,plain | B only,66,0.19696969696969702,,,,
+if_rule,realistic,300,0.9233333333333333,0.91,54.0,,
+single_labelled,realistic | A only,105,0.819047619047619,,,,
+single_labelled,realistic | B only,105,0.9904761904761905,,,,
+if_rule,careful (plain+chunked),310,0.22258064516129028,0.048387096774193505,56.0,,
+single_labelled,careful (plain+chunked) | A only,107,0.14953271028037385,,,,
+single_labelled,careful (plain+chunked) | B only,108,0.31481481481481477,,,,
+annotator_vs_final_shared,A,323,0.2662538699690402,,,0.7610619469026548,1.0
+annotator_vs_final_shared,B,323,0.4117647058823529,,,1.0,0.9047619047619048

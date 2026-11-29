@@ -10,24 +10,21 @@ Teachers increasingly ask AI to rewrite test problems for students with disabili
 
 We rewrote 124 math word problems with three free open-weight models, using:
 - two careful prompts;
-- the one-line prompt a teacher would actually type;
+- a one-line teacher request;
 - a non-AI control.
 
-Two annotators then labelled 1,062 rewrites blind, and settled every disagreement jointly.
+Two annotators labelled 1,062 rewrites blind; 323 were double-labelled, and every disagreement was settled jointly.
 
-With the one-line prompt teachers actually type, **92% of AI rewrites changed the task** (277 of 300).
+**Results:**
+- **One-line request:** 92% of rewrites changed the task (277 of 300). This barely depends on where we draw the line: it is 91% under a lenient reading of our strictest rule.
+- **Careful prompts:** 22% changed it (69 of 310). Most of these restate an "If…" condition as a fact; 5% change something else.
+- **Control:** 5% (2 of 38).
+- **Prompting buys safety by not adapting:** no prompt produced rewrites that were both safe and more readable more than 23% of the time.
+- **AI judges** catch few careful-prompt failures: 5 to 15 of 69, free or frontier.
+- **A small checker trained on our labels** catches 55 of 69, tested on problems it never saw.
+- **Risk control:** with that checker's score, conformal risk control auto-passes 47% of careful-prompt rewrites at α = 5%. The rule-based score passes none.
 
-- **Careful prompts:** 22% of rewrites changed the task (69 of 310).
-- **Non-AI control:** 5% (2 of 38).
-- **Free rules:** our deterministic layer catches 276 of the 277 realistic-prompt failures.
-- **AI judges:** on careful-prompt rewrites they catch little. The primary critic catches 5 of 69, and no judge, free or frontier, catches more than 18 of 54 hand-verified answer changes.
-- **Trained checker:** a small checker trained on our labels, tested on problems it never saw, catches 80% of careful-prompt failures (55 of 69). At the same review load, the rules catch 36%.
-- **Decision layer:**
-  - A cost-aware cascade lets **zero** unsafe rewrites through while sending 44% to a teacher, at $0.
-  - Automatic repair doubles the SAFE rate (43 → 87 per 100).
-  - A Stackelberg audit allocation halves the unsafe rewrites that reach students, compared with uniform audits at the same budget.
-
-Everything runs at $0 on one university GPU, so every school can have the same protection.
+The free tier runs on one university GPU with no API fees.
 
 ## 1. Motivation
 
@@ -56,7 +53,9 @@ The leakage levels are:
 
 The written rubric (v1.2, `docs/annotation_guide.md`) sets out these definitions, with 33 worked examples in `docs/LABELLING_QUICK_GUIDE.md`.
 
-## 3. Study design (frozen before any study data existed)
+## 3. Study design (fixed in advance)
+
+The design and the checker were fixed before any study rewrite was generated, and tuned on 10 separate practice problems. Rubric v1.2 was fixed after generation but before any study rewrite was labelled.
 
 - **Problems:** 124 study problems, stratified by solution steps and relational cues:
   - 100 from GSM8K test;
@@ -98,13 +97,13 @@ The written rubric (v1.2, `docs/annotation_guide.md`) sets out these definitions
 
 ## 5. Results
 
-All numbers below use the final human labels (`adjudicated.csv`, 1,062 items) from Slurm job 9745927, `scripts/human_methods.sbatch`. The outputs are in `data/outputs/ollama-v1/analysis/`.
+All numbers below use the final human labels (`adjudicated.csv`, 1,062 items), from Slurm job 9745927 (`scripts/human_methods.sbatch`) and `src/review_extras.py`. The outputs are in `data/outputs/ollama-v1/analysis/`.
 
 ### 5.1 How often rewrites change the task
 
 Share of rewrites that humans judged a different task (not SAFE):
 
-| Rewriter | Plain language | Chunked | Realistic teacher prompt |
+| Rewriter | Plain language | Chunked | One-line teacher request |
 |---|---:|---:|---:|
 | Qwen 14B | 5/62 (8%) | 16/62 (26%) | 85/100 (85%) |
 | Gemma 3 12B | 18/62 (29%) | 25/62 (40%) | 94/100 (94%) |
@@ -113,78 +112,94 @@ Share of rewrites that humans judged a different task (not SAFE):
 | Non-AI sentence splitter (control) | | 2/38 (5%) | |
 
 - **The prompt decides it.**
-  - For the same model and problems, the realistic prompt lowers SAFE by 52 points for Gemma and 58 points for Qwen, compared with chunked (paired McNemar, Holm-adjusted p < 10⁻⁵).
+  - For the same model and problems, the one-line request lowers SAFE by 52 points for Gemma and 58 points for Qwen, compared with chunked (paired McNemar, Holm-adjusted p < 10⁻⁵).
   - Qwen's plain-language rewrites are 18 points safer than its chunked ones (Holm p = 0.002).
   - Gemma is 21 points less faithful than Qwen or Llama on plain language (Holm p = 0.01 and 0.02).
-- **Population rate.** Prediction-powered inference (PPI++), stratum-weighted, uses 648 labelled items to estimate the rate across all 1,044 AI rewrites. It puts **40.4%** off-task (95% CI 36.3–44.6%).
+- **Safe is not the same as useful.** The share of rewrites that are both SAFE and more readable (`SAFE_AND_USEFUL`) is:
+  - plain 16%;
+  - chunked 23%;
+  - one-line request 8%;
+  - control 13%.
 
-### 5.2 The checker against human labels
+  The safest rewrites are often near-copies of the original: Qwen's plain-language rewrites are 92% SAFE but only 6.5% SAFE_AND_USEFUL.
+- **The one-line request is one plausible request, not a measured distribution.** Our teacher-prompt survey is prepared but not yet fielded. The rubric scores the whole reply a teacher would paste, including preambles and teacher notes. Even so, 98 of these 300 rewrites (1 in 3) fail on math fidelity alone.
 
-**Realistic prompt** (300 rewrites, 277 unsafe): the free rule layer alone rejects 276 of the 277 (99.6%), with 93% precision.
+### 5.2 Sensitivity to the labelling line
 
-**Careful prompts** (310 rewrites, 69 unsafe):
+- **The "If…" rule.** Rubric v1.2 counts an "If…" condition restated as a fact as a changed task, which is an assessment standard.
+  - 56 of the 69 careful-prompt failures fall under this rule alone.
+  - Under a lenient reading that does not count them, the careful-prompt rate falls from 22% to 5%. The one-line-request rate barely moves (92% → 91%).
+  - The careful-prompt finding is therefore about this one rewriting habit, which the AI judges also read leniently.
+- **Annotator strictness.**
+  - On single-labelled items, B finds more failures than A: careful 31.5% vs 15.0%; one-line 99% vs 82%.
+  - On the 323 shared items, against the final labels:
+    - A has sensitivity 0.76 and specificity 1.00;
+    - B has sensitivity 1.00 and specificity 0.91.
+  - Correcting each annotator's single-labelled careful items for these error rates gives about 20% (A) and about 24% (B), so the pooled 22% holds up.
 
-| Checker | Caught | Share flagged | Precision |
+### 5.3 The checker against human labels
+
+**One-line request** (300 rewrites, 277 unsafe): the free rule layer rejects 276 of 277. It also rejects 21 of the 23 safe ones, so on this prompt the rules act as a near-blanket reject. The useful information is that almost every reply leaks.
+
+**Careful prompts** (310 rewrites, 69 unsafe), every judge and checker layer:
+
+| Checker | Caught (of 69) | Share flagged | Precision |
 |---|---:|---:|---:|
-| AI critic alone (Qwen3 32B) | 5/69 (7%) | 2.9% | 56% |
-| Rules, REJECT | 9/69 (13%) | 5.5% | 53% |
-| Rules, REJECT or REVIEW | 25/69 (36%) | 36.8% | 22% |
-| Rules + critic + program, REJECT | 21/69 (30%) | 13.9% | 49% |
-| Rules + critic + program, REJECT or REVIEW | 40/69 (58%) | 46.5% | 28% |
-| **Checker trained on our labels** (leave-problem-out, same 36.8% flag rate as the rules) | **55/69 (80%)** | 36.8% | 48% |
+| Qwen3 32B judge (free, primary) | 5 | 2.9% | 56% |
+| Gemma 3 12B judge (free) | 7 | 2.9% | 78% |
+| Claude Sonnet 5.5 judge | 12 | 7.1% | 55% |
+| Claude Haiku 5.5 judge | 13 | 9.0% | 46% |
+| GPT-6 Luna judge | 13 | 9.4% | 45% |
+| GPT-6.1 Sol judge | 15 | 8.7% | 56% |
+| Llama 3.2 3B judge (free) | 64 | 88% | 23% |
+| Rules, REJECT | 9 | 5.5% | 53% |
+| Rules, REJECT or REVIEW | 25 | 36.8% | 22% |
+| Rules + critic + program, REJECT | 21 | 13.9% | 49% |
+| Rules + critic + program, REJECT or REVIEW | 40 | 46.5% | 28% |
+| **Learned checker** (leave-problem-out, flagging the same 36.8% as the rules) | **55** | 36.8% | 48% |
 
-- **What the layers add:** each one catches failures the others miss, and answer recomputation nearly doubles what rules and critic together catch at REJECT (11 → 21).
-- **Trained checker:** a logistic regression on the rule flags plus text features of the pair, trained and tested leave-problem-out. It more than doubles recall at the same review load.
-- **Distillation:** using the deterministic layer's evidence alone, a gradient-boosted model reaches AUPRC 0.95 against 0.84 for the raw rules (648 items).
+- **The judges and our checkers flag very different shares.**
+  - The judges flag 3–9% of careful rewrites; our checkers flag 37–47%. A judge forced to flag more might catch more.
+  - The learned checker is compared with the rules at the same flag rate, which is the fair comparison. There it more than doubles recall (55 vs 25; 95% CI for 80% recall roughly 69–88%).
+- **How the learned checker works:** a logistic regression on the rule flags plus text features of the pair, trained and tested leave-problem-out. Rule features alone reach 51 of 69 at the same flag rate.
 
-### 5.3 AI judges
+### 5.4 AI judges
 
-- **Label-free check** (54 careful-prompt rewrites whose answer verifiably changed, each confirmed by hand):
+- **Against human labels on all 610 labelled AI rewrites** (346 unsafe):
+  - Every capable judge reaches 80–84% recall at 89–94% precision.
+  - That recall comes almost entirely from the one-line-request cases: on careful prompts they catch 5 to 15 of 69 (table above).
+- **Label-free check** (54 careful-prompt rewrites whose answer changed according to our program check, each confirmed by hand):
+  - The judges flag 4 (Gemma) to 18 (GPT-6.1 Sol).
+  - The judge prompt asks for a rubric verdict without solving. A follow-up tests "solve both and compare" and few-shot prompts on the same items (`docs/methods/judges_v2.md`).
+- **No same-family favoritism detected:** odds ratio 1.15, 95% CI 0.89–1.49, p = 0.29.
+- **Label-free auditing is misleading here.** An unsupervised Dawid–Skene fit over the three free judges rates the Qwen critic at sensitivity 0.91 and specificity 0.9997. Against human labels its recall is 0.80 overall and 0.07 on careful prompts. Auditing this task needs human labels.
 
-  | Judge | Caught |
-  |---|---:|
-  | GPT-6.1 Sol | 18 |
-  | Claude Sonnet 5.5 | 16 |
-  | Claude Haiku 5.5 | 13 |
-  | GPT-6 Luna | 12 |
-  | Qwen3 32B (free) | 7 |
-  | Gemma 3 12B (free) | 4 |
+### 5.5 From checker to decision
 
-  Llama 3.2 3B flags 85% of all rewrites, so its catches carry no information.
-- **Against human labels** (610 labelled AI rewrites, 346 unsafe):
-  - Every capable judge reaches 80–84% recall at 89–94% precision. That recall comes almost entirely from the obvious realistic-prompt cases, so each judge still misses 56–69 unsafe rewrites, mostly careful-prompt ones.
-  - A majority vote of all seven judges, combined with the full checker, reaches 92% recall but sends 73% of rewrites to review.
-- **No self-preference:** judges are no kinder to rewrites from their own model family (odds ratio 1.15, 95% CI 0.89–1.49, p = 0.29).
-- **Price buys little:** Claude Sonnet costs about 15 times as much as Claude Haiku and catches 3 more of the 54.
-
-### 5.4 From checker to decision
-
-- **Teachers stay in the loop where it matters.**
-  - Under the strict human line, Learn-then-Test certifies no automatic PASS at any α up to 20%, so every rewrite the checker does not reject goes to a teacher.
-  - Conformal risk control at α = 5% passes 12.7% of rewrites on average, with 2.6% of all rewrites both passed and unsafe, within its bound.
-- **Zero unsafe shipped.**
-  - The cascade "rules REJECT → critic UNSAFE → teacher for the rest" lets 0 unsafe rewrites through per 100 and sends 44% to a teacher: 66 teacher-minutes per 100 rewrites (about 40 s each on average), at $0.
-  - A lighter point on the same Pareto frontier lets 4.8 unsafe rewrites through per 100, with 17% to a teacher and 26 minutes per 100.
-- **Repair works.** Critic-guided automatic repair of flagged rewrites raises SAFE from 43 to 87 per 100: 272 rewrites fixed, 5 broken.
-- **Smarter audits.** For a district auditing a fixed share of rewrites, the Stackelberg allocation leaves 36 unsafe rewrites per 1,000 at a 20% budget, against 75 under uniform audits. At a 10% budget it leaves 58 against 85.
+- **A learned score earns risk control.**
+  - Calibrated over 200 source-level splits on the careful-prompt items, conformal risk control at α = 5% auto-passes 47% of careful rewrites with the learned checker's score. 4.5% of those passes are unsafe, and 2.4% of all rewrites are both passed and unsafe, within α.
+  - With the checker's rule-based score it passes none.
+  - Learn-then-Test, the stricter high-probability bound, certifies no automatic PASS with either score at α ≤ 20% at this sample size. Everything not auto-passed goes to a teacher.
+  - The learned scores are cross-fitted (each from a model that never saw that problem), so calibration and test splits are exchangeable only approximately.
+- **Cost-aware cascade.**
+  - Chosen on held-out splits, "rules REJECT → critic UNSAFE → ship the rest" lets 8.1 unsafe rewrites per 100 through (5.3–11.1), at $0 and with no teacher time.
+  - Routing the rest to a teacher lets 0 through, but only if teachers judge like our final labels, and it sends 44% of all rewrites (about 90% of careful-prompt rewrites) to a teacher.
+- **Repair, with a trade-off.**
+  - Critic-guided repair raises SAFE from 43 to 87 per 100: 272 fixed, 5 broken.
+  - Repaired text reads closer to the original: presentation falls by 0.74 points on average, and SAFE_AND_USEFUL from 13.3 to 8.9 per 100.
+- **Where to audit (worst-case simulation).** The attacker always targets the cell where the auditor is weakest. At a 20% audit budget with 80% detection, the Stackelberg allocation leaves 43 unsafe rewrites per 1,000, against 57 under proportional audits and 79 under uniform audits (`audit_game_detect08.csv`). With perfect detection the figures are 36, 48 and 75.
 - **Rewrite policy.**
-  - The offline contextual-bandit policy and the online bandit with off-policy evaluation run end to end on the human labels.
-  - The OPE estimators (IPS, SNIPS, DR, DM) land within 4 points of the true policy value.
+  - The offline contextual-bandit policy does not beat the non-AI splitter on safe-and-useful value (0.105 vs 0.132; difference −0.03, CI −0.18 to 0.13).
+  - In simulation, the off-policy estimators land within 4 points of the true value.
 
-### 5.5 Robustness
+### 5.6 Robustness and cost
 
-- **Adaptive red team:** an attacker rewriting to slip past the checker barely moved the rules layer's held-out recall (11/15 → 10/15 over three rounds).
-- **Not memorization:** on held-out GSM1K problems the checker rejects 16% of careful-prompt rewrites (10 of 61), in line with GSM8K's 13%.
-- **Reproducible:**
+- **Adaptive red team:** an attacker rewriting to slip past the checker moved the rules layer's held-out recall from 11/15 to 10/15 over three rounds. The sample is small.
+- **Held-out problems:** the checker rejects 10 of 61 careful-prompt rewrites of the 12 GSM1K problems (16%), similar to GSM8K's 13%.
+- **Reproducibility:**
   - 93% of regenerations with the fixed seed are text-identical.
-  - The rules decision flips on 1 of 99.
   - Human SAFE flipped on 2 of the 10 regenerations whose text changed.
-
-### 5.6 Cost
-
-- **Free tier:** the whole study ran on one university A40 GPU in about 21.5 hours of wall time: 6,259 local LLM calls, at $0.
-- **Paid frontier judges:** $11.42 in total, including the pilot.
-- **Teacher time:** about 1.5 minutes per flagged rewrite.
+- **Cost:** one university A40 GPU, about 21.5 hours of wall time and 6,259 local LLM calls, with no API fees. Paid frontier judges cost $11.42 in total. Teacher time is the real cost: the 1.5 minutes per flagged rewrite is a planning figure, not a measurement.
 
 ## 6. Ethics and broader impact
 
@@ -193,22 +208,30 @@ Share of rewrites that humans judged a different task (not SAFE):
   - teachers can use AI with confidence;
   - districts can audit vendor tools before adopting them.
 - **Humans keep authority.**
-  - Every PASS carries a statistical guarantee.
+  - Nothing is auto-passed without risk control.
   - Uncertain rewrites go to a teacher.
   - The labels that define "safe" are human.
+- **False alarms cost students too.** A blocked faithful rewrite is a denied accommodation, so we report false rejects alongside catches (the cascade rejects about 7 safe rewrites per 100).
 - **A line people can inspect.** The rubric is written, versioned and illustrated with examples, so special-education teachers, students and families can read it and shape it.
-- **Balanced.**
-  - False alarms are reported alongside catches, so helpful rewrites still reach students.
-  - The non-AI control shows the checker leaves faithful rewrites alone.
+- **Balanced.** The non-AI control is 95% SAFE, so the changes we measure come from the AI.
 - **Equity and privacy.** The free tier runs on hardware a district or university already has and keeps student materials local.
 - **Responsible red-teaming.** The adaptive attacker is an evaluation tool for strengthening checkers.
 - **Transparency.** Built with AI assistance (Claude) for code and analysis drafts. Every label is human.
 
 ## 7. Next steps
 
+In progress for this report:
+- a behavioural test of "easier to solve", in which weak models solve each original and rewrite (`docs/methods/solve_test.md`);
+- the judge-prompt ablation (`docs/methods/judges_v2.md`).
+
+Next:
+
 - Co-design the rubric with special-education teachers, students and families.
 - Grow the trained checker with more human labels. It is already the strongest layer on careful-prompt rewrites.
-- Make repair keep the readability gains as well as the task. Repaired rewrites become SAFE but read closer to the original (presentation −0.7 on average).
+- Make repair keep the readability gains as well as the task.
+- Separate assessment mode (the strict rubric) from practice mode, where an IEP can authorize supports.
+- Field the teacher-prompt survey, so the one-line request is measured rather than assumed.
+- Get blind labels from a special-education teacher, an annotator who is not an author.
 - Run a student study measuring learning gains from verified rewrites.
 - Extend to more languages, more rewriters and subjects beyond arithmetic.
 
@@ -222,5 +245,6 @@ Share of rewrites that humans judged a different task (not SAFE):
 - **Labels:**
   - `data/annotations/ollama-v1/adjudicated.csv` (local; it contains problem text);
   - agreement: `data/annotations/ollama-v1/agreement_vs_adjudicated.md`.
-- **Poster:** `docs/poster/SafeAdapt-Math_poster.pdf` (`scripts/build_poster.py`).
+- **Poster:** `docs/poster/SafeAdapt-Math_poster.pdf`, with the fallback layout in `SafeAdapt-Math_poster_fallback.pdf` (`scripts/build_poster.py --lead two|realistic`).
+- **Review analyses:** `src/review_extras.py` writes `judges_careful.csv`, `sensitivity.csv` and `ltt_trained.csv`.
 - **Machine-generated report:** `docs/results/ollama-v1_human_report.md`. Technical appendix: `docs/video/TECHNICAL_APPENDIX.md`.
