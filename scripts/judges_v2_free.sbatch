@@ -16,7 +16,10 @@
 #SBATCH -o logs/judges-v2-free-%x-%j.out
 set -euo pipefail
 CRITICS=${CRITICS:-qwen_big_c_v2s,qwen_big_c_v2f}
-WORKERS=${WORKERS:-8}                       # requests in flight; Ollama serves them in parallel on one 48 GB GPU
+WORKERS=${WORKERS:-6}                       # requests in flight; Ollama serves them in parallel on one 48 GB GPU
+# per-slot context: slots x context must fit next to Qwen3 32B on a 48 GB GPU. 16k x 8 slots spilled layers to the
+# CPU (20 verdicts/hour, 2026-11-29); 8k x 6 ran both prompts on 310 items in 55 min (job 9751371).
+export OLLAMA_CONTEXT_LENGTH=${OLLAMA_CONTEXT_LENGTH:-8192}
 export OLLAMA_NUM_PARALLEL=$WORKERS
 [ -f .venv/bin/activate ] && . .venv/bin/activate
 # oscar_ollama_env.sh starts OUR server on 127.0.0.1:11434 (fails closed if another one answers) and checks every

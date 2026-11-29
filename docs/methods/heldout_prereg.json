@@ -59,11 +59,33 @@
   ],
   "labels": "one annotator (the first author), blind to model and prompt condition, rubric v1.2 as adjudicated",
   "decisions_LOCAL_ONLY_sha256": "8d265b48ae21d3d2733838d268fdaf29ce25a3d972ac41a2f98ec998b56472ec",
-  "judge_verdicts_sha256": {},
+  "judge_verdicts_sha256": {
+    "sol61c_v2s": {
+      "sha256": "694cfe04a1ca6a9c5e98b7063472c71c6c7ef935cbcce54951dbbcf01d2ccf0c",
+      "n_rows": 310
+    },
+    "haiku55c_v2f": {
+      "sha256": "989e0fe6b026e2dfcf730cafc5095ee9094643b6a463c8bdc267b9c282b71b8b",
+      "n_rows": 310
+    },
+    "sonnet55c_v2f": {
+      "sha256": "b69fa5684db44ccd6ed1d0172864ac372515ff0027def845816fab9daaa40b3b",
+      "n_rows": 310
+    },
+    "luna6c_v2f": {
+      "sha256": "7ea54bf60a8d6229282aea24cf175d79258548dcd799b65b7dacf7c5b024b7c1",
+      "n_rows": 310
+    },
+    "qwen_big_c_v2f": {
+      "sha256": "240bc9f0064d3d1e7de9e58083126e4b0de18024dabf2d116437a14cdfd201af",
+      "n_rows": 20
+    }
+  },
   "labels_received": {
     "at": "2026-11-29T21:40:09+00:00",
     "sheet_sha256": "ac5b6ae0f510c7f4e74632c0b43f27aa908cbe6b26da2c4aff5ffbbe993d6352",
     "note": "labels returned before the held-out judge jobs (9771622, 9771623) produced any verdict; the jobs read only frozen ids and prompts, never the annotation folder",
     "provenance": "labelled by hand by the first author (annotator A), blind to model and prompt condition; about 9 minutes for 310 items (252 marked ALL CLEAR); no second annotator (owner decision 2026-11-29)"
-  }
+  },
+  "judges_frozen_at": "2026-11-29T23:05:34+00:00"
 }
