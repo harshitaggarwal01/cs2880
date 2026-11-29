@@ -295,7 +295,7 @@ def verify_file(gens: list[dict], gen_path: Path, out_path: Path, cfg: dict, lay
     use_llm = any(not is_baseline(g) or include_baseline_llm for g in gens)
     critic_p = make_provider(mock_spec if mock else critic_spec) if "critic" in layers and use_llm else None
     extract_p = make_provider(mock_spec if mock else cfg["extractor"]) if "program" in layers and use_llm else None
-    c_sys, c_user, c_sha = load_prompt("critic_v1")
+    c_sys, c_user, c_sha = load_prompt(critic_spec.get("prompt", "critic_v1"))  # optional per-critic prompt; default v1
     _, _, e_sha = load_prompt("extract_v1")
     cache_path = gen_path.parent / "extractions.jsonl"
     critic_info = {"critic_name": critic_name, "critic_family": critic_spec.get("family"),

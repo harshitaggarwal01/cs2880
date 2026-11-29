@@ -1,0 +1,29 @@
+#!/bin/bash
+# OPTIONAL judge-prompt ablation for the FREE primary critic, Qwen3 32B on Ollama ($0): prompts critic_v2_solve and
+# critic_v2_fewshot on the 310 labelled careful-prompt rewrites, then the analysis. Asks whether prompting fixes the
+# free judge too. One GPU, modelled on scripts/oscar_ollama.sbatch; independent of the paid job. Resumable: resubmit
+# after a timeout. Time: v1 took 6 s per verdict; v2s writes ~10x more output (~2.5-3 h), v2f is ~1 h.
+#   sbatch scripts/judges_v2_free.sbatch
+#   CRITICS=qwen_big_c_v2f sbatch -t 3:00:00 scripts/judges_v2_free.sbatch
+#SBATCH -J safeadapt-judges-v2-free
+#SBATCH -p gpu
+#SBATCH --qos=pri-gpu
+#SBATCH --gres=gpu:1
+#SBATCH --constraint=l40s|a40|a6000
+#SBATCH -c 8
+#SBATCH --mem=64G
+#SBATCH -t 08:00:00
+#SBATCH -o logs/judges-v2-free-%x-%j.out
+set -euo pipefail
+CRITICS=${CRITICS:-qwen_big_c_v2s,qwen_big_c_v2f}
+[ -f .venv/bin/activate ] && . .venv/bin/activate
+# oscar_ollama_env.sh starts OUR server on 127.0.0.1:11434 (fails closed if another one answers) and checks every
+# model its CFG names. config.ollama-paid-v2.yaml also names OpenRouter models, so the check uses the frozen free-tier
+# config, which holds qwen3:32b (critic and extractor). Nothing is pulled.
+CFG=config.ollama.yaml
+source scripts/oscar_ollama_env.sh
+echo "== judge-prompt ablation (free), CRITICS=$CRITICS node=$(hostname) start=$(date -Is)"
+python scripts/judges_v2.py select
+python scripts/judges_v2.py run --critics "$CRITICS" --allow-extract
+python scripts/judges_v2.py analyse
+echo "done: end=$(date -Is)"

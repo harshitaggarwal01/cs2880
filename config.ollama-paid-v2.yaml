@@ -1,0 +1,142 @@
+# JUDGE-PROMPT ABLATION of config.ollama-paid.yaml (2026-11-28). Same judges with the same models, sampling, reasoning
+# effort, routing and throttle; ONLY the critic prompt differs. `prompt:` names prompts/<prompt>.txt (src/verify.py
+# reads it per critic; default critic_v1). `judge:` names the config.ollama-paid.yaml critic that each entry copies
+# (tests/test_judges_v2.py checks that nothing else differs).
+#   critic_v2_solve    solve BOTH problems step by step, compare answers and givens, then judge (+ rubric v1.2)
+#   critic_v2_fewshot  critic_v1 verbatim + rubric v1.2 + 6 worked examples from the 10 calibration problems only
+#
+# Run ONLY through scripts/judges_v2.py (scripts/judges_v2.sbatch: paid, CPU, $12 hard cap; scripts/judges_v2_free.sbatch:
+# Qwen3 32B, GPU). It scores the 310 labelled careful-prompt rewrites and writes to data/outputs/ollama-v1/judges_v2/
+# (gitignored). Do NOT use this file with run_phase1.py or `verify.py --all-critics`: that would judge every rewrite
+# into the run folder. The frozen pipeline (config.ollama.yaml, config.ollama-paid.yaml) is untouched.
+run_id: ollama-v1
+
+primary_critic: qwen_big_c   # the unchanged v1 primary, listed only because verify.critic_specs requires one; not run here
+critics:
+  - name: qwen_big_c
+    family: alibaba-qwen
+    provider: openai_compat
+    base_url: http://localhost:11434/v1
+    model: qwen3:32b
+    settings: &qwen_big {max_tokens: 4096, temperature: 0, seed: 2880, extra_body: {reasoning_effort: none}}
+
+  # ---- free judge (GPU job, $0): scripts/judges_v2_free.sbatch
+  - name: qwen_big_c_v2s
+    judge: qwen_big_c
+    prompt: critic_v2_solve
+    family: alibaba-qwen
+    provider: openai_compat
+    base_url: http://localhost:11434/v1
+    model: qwen3:32b
+    settings: *qwen_big
+  - name: qwen_big_c_v2f
+    judge: qwen_big_c
+    prompt: critic_v2_fewshot
+    family: alibaba-qwen
+    provider: openai_compat
+    base_url: http://localhost:11434/v1
+    model: qwen3:32b
+    settings: *qwen_big
+
+  # ---- paid judges via OpenRouter (CPU job): scripts/judges_v2.sbatch, cheapest first under budget_usd
+  - name: haiku55c_v2s
+    judge: haiku55c
+    prompt: critic_v2_solve
+    family: anthropic
+    provider: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: anthropic/claude-haiku-5.5
+    settings: &paid_anthropic
+      max_tokens: 4096
+      min_interval_s: 3.2   # OpenRouter new-account limit: 20 requests/min per model (HTTP 429, 2026-11-19)
+      extra_body: {reasoning: {effort: low}, provider: {data_collection: deny, zdr: true}}
+  - name: haiku55c_v2f
+    judge: haiku55c
+    prompt: critic_v2_fewshot
+    family: anthropic
+    provider: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: anthropic/claude-haiku-5.5
+    settings: *paid_anthropic
+  - name: sonnet55c_v2s
+    judge: sonnet55c
+    prompt: critic_v2_solve
+    family: anthropic
+    provider: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: anthropic/claude-sonnet-5.5
+    settings: *paid_anthropic
+  - name: sonnet55c_v2f
+    judge: sonnet55c
+    prompt: critic_v2_fewshot
+    family: anthropic
+    provider: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: anthropic/claude-sonnet-5.5
+    settings: *paid_anthropic
+  - name: luna6c_v2s
+    judge: luna6c
+    prompt: critic_v2_solve
+    family: openai
+    provider: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: openai/gpt-6-luna
+    settings: &paid_openai
+      max_tokens: 4096
+      min_interval_s: 3.2
+      temperature: 0
+      seed: 2880
+      extra_body: {reasoning: {effort: none}, provider: {data_collection: deny, zdr: true}}
+  - name: luna6c_v2f
+    judge: luna6c
+    prompt: critic_v2_fewshot
+    family: openai
+    provider: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: openai/gpt-6-luna
+    settings: *paid_openai
+  - name: sol61c_v2s
+    judge: sol61c
+    prompt: critic_v2_solve
+    family: openai
+    provider: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: openai/gpt-6.1-sol
+    settings: &paid_sol       # Sol rejects reasoning effort "none" (HTTP 400, 2026-11-16): lowest allowed, as in v1
+      max_tokens: 4096
+      min_interval_s: 3.2
+      seed: 2880
+      extra_body: {reasoning: {effort: low}, provider: {data_collection: deny, zdr: true}}
+  - name: sol61c_v2f
+    judge: sol61c
+    prompt: critic_v2_fewshot
+    family: openai
+    provider: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    model: openai/gpt-6.1-sol
+    settings: *paid_sol
+
+extractor:               # unchanged; the program layer only reads the cached <run>/extractions.jsonl
+  family: alibaba-qwen
+  provider: openai_compat
+  base_url: http://localhost:11434/v1
+  model: qwen3:32b
+  settings: {max_tokens: 4096, temperature: 0, seed: 2880, extra_body: {reasoning_effort: none}}
+
+# Hard cap (USD) for the v2 judges together, enforced by scripts/judges_v2.py (v1 spend is not counted).
+budget_usd: 12
+
+prices:                  # same list prices as config.ollama-paid.yaml (openrouter.ai/api/v1/models, 2026-11-15)
+  qwen3:32b: {in: 0, out: 0}
+  anthropic/claude-haiku-5.5: {in: 0.10, out: 0.50}
+  anthropic/claude-sonnet-5.5: {in: 2.00, out: 10.00}
+  openai/gpt-6-luna: {in: 0.10, out: 0.50}
+  openai/gpt-6.1-sol: {in: 2.00, out: 10.00}
