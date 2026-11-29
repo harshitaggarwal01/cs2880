@@ -25,6 +25,7 @@ One annotator (the first author) labels all 310 on rubric v1.2 as adjudicated, b
 - Output: `analysis/heldout.csv` and `.md` (aggregates only). Source-clustered bootstrap CIs.
 
 ## Limitations
+- **Leniency.** The labels are one annotator's: the first author, who was the more lenient annotator on careful prompts in the main study (on shared careful items: 7% flagged vs the second annotator's 27%; sensitivity 0.42 against the final labels). They were made by hand in about 9 minutes (252 of 310 marked ALL CLEAR) and found no leaks. Held-out recall is therefore recall on the failures this annotator flags, mostly the "If…" rule, and the held-out unsafe rate is likely an underestimate of what adjudicated labels would give. No second annotator (owner decision).
 - One annotator, who is also an author: they labelled about 693 of the training labels and hand-checked 54 careful rewrites (some may be in this set) before rubric v1.2 was frozen.
 - The learned checker's held-out scores come from a model trained on all labelled data, while λ was calibrated on out-of-fold scores; a scale difference between the two would show up as a miss of the CRC check.
 - One held-out draw of 62 problems: the CRC check is a single realisation, not a coverage estimate.

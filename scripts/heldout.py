@@ -295,7 +295,11 @@ def cmd_analyse(boot: int) -> int:
     cfg2 = jv.load_cfg(ROOT / "config.ollama-paid-v2.yaml")
     specs = jv.v2_specs(cfg2)
     for name in PREREG_CRITICS.values():
-        rows = {r["output_id"]: r for r in jv.rows(jv.out_file(RUN / SUB_H, name))}
+        path = jv.out_file(RUN / SUB_H, name)
+        if not path.exists():  # judge job not finished: its rows appear on the next run
+            print(f"(no verdicts yet for {name})")
+            continue
+        rows = {r["output_id"]: r for r in jv.rows(path)}
         d[f"judge_v2_{specs[name]['judge']}"] = [jv.flag(rows.get(o), "not_safe") if o in rows else -1
                                                  for o in d.output_id]
     out = []

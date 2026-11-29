@@ -63,6 +63,7 @@
   "labels_received": {
     "at": "2026-11-29T21:40:09+00:00",
     "sheet_sha256": "ac5b6ae0f510c7f4e74632c0b43f27aa908cbe6b26da2c4aff5ffbbe993d6352",
-    "note": "labels returned before the held-out judge jobs (9771622, 9771623) produced any verdict; the jobs read only frozen ids and prompts, never the annotation folder"
+    "note": "labels returned before the held-out judge jobs (9771622, 9771623) produced any verdict; the jobs read only frozen ids and prompts, never the annotation folder",
+    "provenance": "labelled by hand by the first author (annotator A), blind to model and prompt condition; about 9 minutes for 310 items (252 marked ALL CLEAR); no second annotator (owner decision 2026-11-29)"
   }
 }
