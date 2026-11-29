@@ -159,6 +159,11 @@ def numbers(analysis: Path) -> dict:
                  other_v2=int(b.other_unsafe_flagged))
     agr = pd.read_csv(analysis / "agreement_by_condition.csv").set_index("group")
     n["kappa_careful"] = float(agr.loc["careful (plain+chunked)", "kappa_safe"])
+    # pre-registered held-out test (scripts/heldout.py; 62 new problems, one annotator)
+    ho = pd.read_csv(analysis / "heldout.csv").set_index("method")
+    n["heldout"] = {"sol_tp": int(ho.loc["judge_v2_sol61c", "tp"]), "n_unsafe": int(ho.loc["judge_v2_sol61c", "n_unsafe"]),
+                    "sol_fa": float(ho.loc["judge_v2_sol61c", "false_alarm_rate"]),
+                    "learned_tp": int(ho.loc["learned_flag", "tp"])}
     stt = pd.read_csv(analysis / "solve_test.csv")
     stt = stt[(stt.transformation == "llm_all") & (stt.metric == "mean4")] if "metric" in stt else stt
     n["solve"] = {}
@@ -405,11 +410,14 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
                      (f" (human labels, {n['realistic_unsafe_k']} of {n['realistic_n']}). Careful prompts: "
                       f"{pct(care_u)} ({n['careful_unsafe_k']} of {n['careful_n']}).", {})], 29, CREAM)
     sol, qwen = n["judges_v2"]["sol61c"], n["judges_v2"]["qwen_big_c"]
+    ho_ = n["heldout"]
     yy = P.rich(x + 0.45, yy + 0.3, cw - 0.9, [("HOW WE FIX IT  ", {"bold": True, "color": ORANGE_T}),
                                                ("Give the judge our rubric: ", {"bold": True}),
                                                (f"GPT-6.1 Sol then catches {sol['v2']} of {sol['n_unsafe']} careful-prompt "
                                                 f"failures (about ${sol['usd'] / 310:.3f} per rewrite), with "
-                                                f"{sol['v2_fp']} false alarms among {sol['n_safe']} safe rewrites. ", {}),
+                                                f"{sol['v2_fp']} false alarms among {sol['n_safe']} safe rewrites; it "
+                                                f"replicates on 62 new problems (pre-registered): {ho_['sol_tp']} of "
+                                                f"{ho_['n_unsafe']}. ", {}),
                                                ("Free tier: ", {"bold": True}),
                                                (f"the free judge cannot use the rubric ({qwen['v2']} of {qwen['n_unsafe']}); a "
                                                 f"checker trained on our labels catches {trained['caught']}.", {})], 28, CREAM)
@@ -536,7 +544,7 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     ours = [("Learned checker (ours)", trained), ("Rules + critic + recompute", cc["Full checker: REJECT or REVIEW"]),
             ("Our rules", cc["Rules: REJECT or REVIEW"])]
     nrow = len(jrows) + len(ours)
-    ch = H - 0.9 - y - 2.7  # room for the 4-line footnote
+    ch = H - 0.9 - y - 3.05  # room for the 5-line footnote
     ax = P.axes(x + 4.6, y, cw - 4.6 - 1.7, ch)
     LIGHT = "#B9C4CF"
     for k, (lab, key, free) in enumerate(jrows):
@@ -570,9 +578,12 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     P.rich(x, yl + 1.0, cw, f"Dashed line: all {trained['n_unsafe']} failures. \u201cRubric\u201d = our written "
                             "rubric with worked examples from practice problems, or \u201csolve both and compare\u201d; "
                             "best of the two shown. Both were written once, after we saw that most failures restate "
-                            "an \u201cIf\u2026\u201d, and scored on the same 310 rewrites. Nearly all the gain is on "
-                            f"those {sol['if_n']}: Sol {sol['if_v1']} \u2192 {sol['if_v2']}; on the other "
-                            f"{sol['other_n']} it already caught {sol['other_v1']}.", 18, INK2, base={"italic": True})
+                            "an \u201cIf\u2026\u201d. Nearly all the gain is on those "
+                            f"{sol['if_n']}: Sol {sol['if_v1']} \u2192 {sol['if_v2']}; on the other "
+                            f"{sol['other_n']} it already caught {sol['other_v1']}. Pre-registered held-out test "
+                            f"(62 new problems, one annotator): Sol caught {n['heldout']['sol_tp']} of "
+                            f"{n['heldout']['n_unsafe']} with {n['heldout']['sol_fa']:.0%} false alarms.", 18, INK2,
+           base={"italic": True})
 
     # ---------------- column 4: decisions, ethics, next
     x, y = X[3], top
