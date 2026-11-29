@@ -273,6 +273,47 @@ def ollama_factory(base_url: str) -> Factory:
     return lambda model, settings: OpenAICompatibleProvider(model, settings, base_url=base_url)
 
 
+def native_provider_class():
+    from llm import Provider
+
+    class OllamaNativeProvider(Provider):
+        """Ollama's own /api/chat. Same messages and sampling settings as the OpenAI-compatible endpoint, plus
+        `num_thread`, which that endpoint cannot set. Without it llama.cpp starts one CPU thread per core of the
+        whole node; on a 2-core Slurm allocation that oversubscription made small GPU models ~20x slower."""
+        name = "ollama_native"
+
+        def __init__(self, model: str, settings: dict | None, base_url: str, num_thread: int | None = None,
+                     urlopen=None):
+            super().__init__(model, settings)
+            root = base_url.rstrip("/")
+            self.url = (root[:-3] if root.endswith("/v1") else root) + "/api/chat"
+            self.num_thread, self._urlopen = num_thread, urlopen
+
+        def _call(self, system: str, user: str, json_schema: dict | None) -> dict:
+            import urllib.request
+            opts = {"num_predict": self.settings.get("max_tokens", MAX_TOKENS)}
+            opts.update({k: self.settings[k] for k in ("temperature", "seed", "top_p") if k in self.settings})
+            if self.num_thread:
+                opts["num_thread"] = int(self.num_thread)
+            body = {"model": self.model, "stream": False, "options": opts,
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+            req = urllib.request.Request(self.url, data=json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json"})
+            with (self._urlopen or urllib.request.urlopen)(req, timeout=600) as r:
+                d = json.load(r)
+            return dict(raw_output=(d.get("message") or {}).get("content"), returned_model=d.get("model"),
+                        response_id=None, stop_reason=d.get("done_reason"),
+                        usage={"input_tokens": d.get("prompt_eval_count", 0) or 0,
+                               "output_tokens": d.get("eval_count", 0) or 0})
+
+    return OllamaNativeProvider
+
+
+def ollama_native_factory(base_url: str, num_thread: int | None) -> Factory:
+    cls = native_provider_class()
+    return lambda model, settings: cls(model, settings, base_url, num_thread)
+
+
 # ------------------------------------------------------------------ analysis (CPU, aggregates only)
 
 def label_groups(df: pd.DataFrame) -> pd.DataFrame:
@@ -580,6 +621,8 @@ def main(argv: list[str] | None = None) -> None:
             p.add_argument("--base-url", required=True, help="Ollama OpenAI-compatible endpoint, e.g. .../v1")
             p.add_argument("--limit", type=int, help="at most this many new calls per solver (smoke test)")
             p.add_argument("--sequential", action="store_true", help="one solver at a time")
+            p.add_argument("--native-threads", type=int, default=None,
+                           help="use Ollama's native /api/chat with this num_thread (set to the job's CPU count)")
             p.add_argument("--workers", type=int, default=1,
                            help="requests in flight per solver (set OLLAMA_NUM_PARALLEL >= this on the server)")
         if name == "analyse":
@@ -619,7 +662,9 @@ def main(argv: list[str] | None = None) -> None:
               f"{len(args.models)} solvers run concurrently without slowing each other, {h * len(args.models):.1f} h "
               "if sequential")
         return
-    results = solve(args.models, texts, cache_dir, ollama_factory(args.base_url), limit=args.limit,
+    factory = (ollama_native_factory(args.base_url, args.native_threads) if args.native_threads
+               else ollama_factory(args.base_url))
+    results = solve(args.models, texts, cache_dir, factory, limit=args.limit,
                     parallel=not args.sequential, workers=args.workers)
     for s in results:
         print(s)

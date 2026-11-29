@@ -46,7 +46,8 @@ echo "solver models present: $SOLVERS"
 
 # 3. solves (resumable; a solver stops itself after 20 failed calls in a row)
 python src/solve_test.py solve --run "$RUN" --models $SOLVERS --base-url "http://127.0.0.1:$OLLAMA_PORT/v1" \
-  --workers "$WORKERS" ${LIMIT:+--limit "$LIMIT"} ${SEQUENTIAL:+--sequential}
+  --workers "$WORKERS" --native-threads "${NUM_THREAD:-${SLURM_CPUS_PER_TASK:-2}}" \
+  ${LIMIT:+--limit "$LIMIT"} ${SEQUENTIAL:+--sequential}
 echo "solves finished $(date -Is)"
 
 # 4. stop Ollama before the CPU step (frees the GPU; the EXIT trap is then not needed)

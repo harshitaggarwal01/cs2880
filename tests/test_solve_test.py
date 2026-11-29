@@ -233,3 +233,31 @@ class ParallelWorkersTest(unittest.TestCase):
             ra = sorted(st.read_jsonl(st.cache_path(Path(a), "m1")), key=key)
             rb = sorted(st.read_jsonl(st.cache_path(Path(b), "m1")), key=key)
             self.assertEqual([(key(r), r["pred"]) for r in ra], [(key(r), r["pred"]) for r in rb])
+
+
+class NativeProviderTest(unittest.TestCase):
+    def test_request_carries_num_thread_and_sampling_and_parses_reply(self):
+        import io as _io
+        seen = {}
+
+        class Resp(_io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def fake_urlopen(req, timeout):
+            seen["url"], seen["body"] = req.full_url, json.loads(req.data)
+            return Resp(json.dumps({"model": "m", "message": {"content": "2+2=4\nAnswer: 4"}, "done_reason": "stop",
+                                    "prompt_eval_count": 30, "eval_count": 9}).encode())
+
+        cls = st.native_provider_class()
+        p = cls("llama3.2:3b", st.settings_for(0.7, 2), "http://127.0.0.1:20001/v1", num_thread=2, urlopen=fake_urlopen)
+        out = p.generate("sys", "user")
+        self.assertEqual(seen["url"], "http://127.0.0.1:20001/api/chat")
+        self.assertEqual(seen["body"]["options"], {"num_predict": st.MAX_TOKENS, "temperature": 0.7, "seed": 2,
+                                                   "num_thread": 2})
+        self.assertEqual(out["raw_output"], "2+2=4\nAnswer: 4")
+        self.assertEqual(out["usage"], {"input_tokens": 30, "output_tokens": 9})
+        self.assertEqual(st.parse_answer(out["raw_output"])[0], Fraction(4))
