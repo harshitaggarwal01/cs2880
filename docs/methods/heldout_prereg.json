@@ -59,5 +59,10 @@
   ],
   "labels": "one annotator (the first author), blind to model and prompt condition, rubric v1.2 as adjudicated",
   "decisions_LOCAL_ONLY_sha256": "8d265b48ae21d3d2733838d268fdaf29ce25a3d972ac41a2f98ec998b56472ec",
-  "judge_verdicts_sha256": {}
+  "judge_verdicts_sha256": {},
+  "labels_received": {
+    "at": "2026-11-29T21:40:09+00:00",
+    "sheet_sha256": "ac5b6ae0f510c7f4e74632c0b43f27aa908cbe6b26da2c4aff5ffbbe993d6352",
+    "note": "labels returned before the held-out judge jobs (9771622, 9771623) produced any verdict; the jobs read only frozen ids and prompts, never the annotation folder"
+  }
 }
