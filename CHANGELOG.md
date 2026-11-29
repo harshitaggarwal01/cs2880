@@ -7,6 +7,23 @@ and this project uses semantic versioning where applicable.
 
 ## [Unreleased]
 
+### Final results on human labels; poster; final report (2026-11-28)
+- Slurm job 9745927 (`scripts/human_methods.sbatch`) reran every label-dependent method on the final human labels. The aggregate outputs are in `data/outputs/ollama-v1/analysis/`.
+- **Headline:** with the realistic teacher prompt, 92% of AI rewrites change the task (277/300). Careful prompts: 22% (69/310; plain 15%, chunked 33%). Non-AI control: 5% (2/38). PPI++ stratum-weighted rate: 40.4% (36.3–44.6%).
+- **Checker against human labels:**
+  - Realistic prompt: the rules catch 276 of 277.
+  - Careful prompts: the primary AI critic catches 5 of 69; the full checker catches 40 of 69 (REJECT or REVIEW).
+  - A checker trained on the labels (leave-problem-out) catches 55 of 69 at the rules' review load, where the rules catch 25.
+- **Decision layer:**
+  - Learn-then-Test certifies no automatic PASS up to α = 0.2.
+  - The cascade lets 0 unsafe rewrites through per 100, with 44% going to a teacher.
+  - Repair raises SAFE from 43 to 87 per 100.
+  - At a 20% budget, the audit game leaves 36 unsafe rewrites per 1,000 against 75 under uniform audits.
+  - No self-preference among judges (odds ratio 1.15, p = 0.29).
+- `docs/poster/SafeAdapt-Math_poster.pdf` (48×36 in, vector) and a PNG preview, built by `scripts/build_poster.py`, which reads every number from the analysis outputs.
+- `docs/results/FINAL_REPORT.md`: the final report.
+- `.gitignore`: ignore `*_LOCAL_ONLY*` (failure galleries quote problem text).
+
 ### Joint adjudication done; final human labels (2026-11-28)
 - A and B decided all 157 disagreements in `ADJUDICATE.xlsx`; every row has a comment. Applied with `scripts/adjudication_sheet.py apply` and `adjudicate.py --resolved`.
   - G1: 27 B, 20 A. G2: 26 B, 18 A.

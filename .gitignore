@@ -38,3 +38,5 @@ data/annotations/ollama-v1/TO_ADJUDICATE.csv
 data/annotations/ollama-v1/ADJUDICATE.xlsx
 data/annotations/ollama-v1/adjudicated.csv
 data/annotations/ollama-v1/blank_*/
+# failure galleries quote problem text: local only
+*_LOCAL_ONLY*

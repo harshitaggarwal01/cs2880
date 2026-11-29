@@ -17,11 +17,11 @@ Everything that can run without a person has run (`docs/results/STATUS_REPORT_20
 | 8 | P1 | D2: stratum-weighted pooled PPI | Owner decided FIX | **DONE.** `src/ppi_pooled.py`; `ppi.py` and the per-stratum rows are untouched. |
 | 9 | **P0** | Rotate the OpenRouter key (it is in a session transcript) | Owner | **TODO, now** (only the owner can do it). Revoke the pasted key; put the new one in `~/.config/safeadapt/openrouter.env` and chmod 600. |
 | 10 | P2 | D3: remaining OpenRouter credit (about $18.58) | Owner | **DONE**: keep it unused. |
-| 11 | P0 | Rerun every method on the human labels (`sbatch scripts/human_methods.sbatch`); review the final report | Claude runs, owner reviews | **Running**: Slurm job 9745927, submitted 2026-11-28. Output goes to `docs/results/ollama-v1_human_report.md`. |
+| 11 | P0 | Rerun every method on the human labels (`sbatch scripts/human_methods.sbatch`); review the final report | Claude runs, owner reviews | **DONE** 2026-11-28 (job 9745927). Results: `docs/results/FINAL_REPORT.md`; poster: `docs/poster/`. The owner reviews both before Nov 30. |
 | 12 | P0 | Cathy confirms her calibration labels (sheet B) were entered by hand; they match the AI labeller's SAFE calls on all 70 items (the audit finding) | B | **TODO** before recording |
 | 13 | P2 | Agree the tie-break for strict-vs-lenient cases before the Dec 2 joint adjudication (write it into `annotation_guide.md`) | A + B | **DONE** 2026-11-28. T1 and T2 adopted and written into `annotation_guide.md`. |
 
-**Critical path:** 4, 5, 6 and 13 are done → 11 (running) → final report.
+**Critical path:** all done. Left: the owner and Cathy review the poster and report; print the poster for Nov 30.
 
 
 ## Decisions recorded (2026-11-20)

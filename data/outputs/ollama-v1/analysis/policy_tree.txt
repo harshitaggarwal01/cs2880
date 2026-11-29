@@ -1,0 +1,4 @@
+IF NOT length=len_high AND NOT conditional: use qwen_local:chunked   [n=13, mean reward 0.462]
+IF NOT length=len_high AND conditional: use deterministic   [n=13, mean reward 0.077]
+IF length=len_high: use gemma_local:plain   [n=12, mean reward 0.417]
+OTHERWISE: use gemma_local:chunked

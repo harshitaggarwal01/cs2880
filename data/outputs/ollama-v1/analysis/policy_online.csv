@@ -1,0 +1,9 @@
+algorithm,t,regret_vs_best_fixed,vs_best_fixed_lo,vs_best_fixed_hi,regret_vs_oracle,vs_oracle_lo,vs_oracle_hi,per_step_oracle,best_fixed_arm,n_orders
+thompson,25,2.46,-1.0,6.0,12.25,8.0,16.0,0.49,gemma_local:chunked,100
+thompson,38,3.67,0.0,6.5249999999999915,18.67,15.0,21.52499999999999,0.49131578947368426,gemma_local:chunked,100
+linucb,25,2.34,-0.5249999999999999,6.0,12.13,9.0,15.524999999999991,0.4852,gemma_local:chunked,100
+linucb,38,3.44,0.0,7.0,18.44,15.0,22.0,0.4852631578947369,gemma_local:chunked,100
+eps_greedy,25,2.2,-1.0,5.5249999999999915,11.99,8.475,16.0,0.4796,gemma_local:chunked,100
+eps_greedy,38,3.58,1.0,6.5249999999999915,18.58,16.0,21.52499999999999,0.4889473684210526,gemma_local:chunked,100
+uniform,25,2.4,-1.0,6.0,12.19,9.0,16.0,0.4876,gemma_local:chunked,100
+uniform,38,3.66,0.4750000000000001,7.0,18.66,15.475,22.0,0.49105263157894735,gemma_local:chunked,100

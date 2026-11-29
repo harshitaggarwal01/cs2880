@@ -1,0 +1,12 @@
+family,comparison,n_pairs,diff,ci_lo,ci_hi,A_only,B_only,mcnemar_p,holm_p
+realistic_vs_constrained_chunked,gemma_local: naive vs chunked,50,-0.52,-0.68,-0.34,3,29,2.5560148060321808e-06,2.5560148060321808e-06
+realistic_vs_constrained_chunked,qwen_local: naive vs chunked,50,-0.58,-0.74,-0.42,2,31,1.3085082173347473e-07,2.6170164346694946e-07
+generator_A_vs_B,plain: gemma_local vs llama_small,62,-0.20967741935483872,-0.3387096774193548,-0.08064516129032258,3,16,0.004425048828125,0.022125244140625
+generator_A_vs_B,plain: gemma_local vs qwen_local,62,-0.20967741935483872,-0.3387096774193548,-0.0967741935483871,2,15,0.002349853515625,0.01409912109375
+generator_A_vs_B,plain: llama_small vs qwen_local,62,0.0,-0.08064516129032258,0.08064516129032258,3,3,1.0,1.0
+generator_A_vs_B,chunked: gemma_local vs qwen_local,62,-0.14516129032258066,-0.25806451612903225,-0.03225806451612903,3,12,0.03515625,0.140625
+generator_A_vs_B,naive: gemma_local vs llama_small,100,0.04,-0.01,0.1,6,2,0.2890625,0.578125
+generator_A_vs_B,naive: gemma_local vs qwen_local,100,-0.09,-0.18,-0.01,5,14,0.063568115234375,0.190704345703125
+generator_A_vs_B,naive: llama_small vs qwen_local,100,-0.13,-0.2,-0.06,1,14,0.0009765625,0.0068359375
+plain_vs_chunked,gemma_local: plain vs chunked,62,0.11290322580645161,-0.016129032258064516,0.24193548387096775,12,5,0.143463134765625,0.143463134765625
+plain_vs_chunked,qwen_local: plain vs chunked,62,0.1774193548387097,0.08064516129032258,0.27419354838709675,11,0,0.0009765625,0.001953125

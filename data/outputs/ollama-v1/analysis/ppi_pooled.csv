@@ -1,0 +1,4 @@
+estimator,weighting,estimate,lo,hi,width,n_strata,n_all_used,n_all,n_lab,valid_draws,dropped_strata
+classical,stratum N_h/N,0.40407063339231386,0.3635733698748474,0.44605750487278034,0.08248413499793295,9,1043,1044,648,2000,"chunked|llama_small (n_all 1, n_lab 0)"
+ppi,stratum N_h/N,0.3919877166556449,0.31657930545367946,0.4689038228351709,0.15232451738149144,9,1043,1044,648,2000,"chunked|llama_small (n_all 1, n_lab 0)"
+ppipp,stratum N_h/N,0.40384746780824676,0.36343886106966605,0.44571684865119415,0.0822779875815281,9,1043,1044,648,2000,"chunked|llama_small (n_all 1, n_lab 0)"
