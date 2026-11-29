@@ -31,6 +31,7 @@ data/outputs/ollama-v1/pilot_generations.verify-critic@sol61c-det-program.jsonl
 data/outputs/ollama-v1/redteam/redteam_iterated.jsonl
 data/outputs/ollama-v1/variance/variance_generations*.jsonl
 data/outputs/ollama-v1/variance/flip_check_sheet*.csv
+data/outputs/*/solve_test/
 data/annotations/ollama-v1-standin/
 data/calibration/pilot/standin/
 # ollama-v1 adjudication files hold problem text: local only
@@ -40,3 +41,6 @@ data/annotations/ollama-v1/adjudicated.csv
 data/annotations/ollama-v1/blank_*/
 # failure galleries quote problem text: local only
 *_LOCAL_ONLY*
+# judge-prompt ablation (scripts/judges_v2.py): row-level verdicts quote problem text (blinding + GSM1K licence);
+# the selected output_id list stays local too. Only analysis/judges_v2.csv (aggregates) is shareable.
+data/outputs/ollama-v1/judges_v2/
