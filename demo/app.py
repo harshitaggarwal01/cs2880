@@ -1,6 +1,7 @@
 """SafeAdapt demo (Streamlit).
 
   streamlit run demo/app.py -- --offline data/outputs/anthropic-v1     # no API key needed
+  (sidebar "Check a pasted rewrite": rules-only check of any pasted original + rewrite; no key, no model)
   ANTHROPIC_API_KEY=... streamlit run demo/app.py                       # live mode available in the sidebar
 
 Offline mode reads stored generations and verifier rows; live mode rewrites a pasted problem with the chosen
@@ -158,12 +159,28 @@ def live_mode() -> None:
         show_result(source, *st.session_state["live"])
 
 
+def paste_mode() -> None:
+    """Check any rewrite a visitor pastes (e.g. from their own chatbot): free rules only, no model, no API key."""
+    source = st.text_area("Original problem", "Rani has ten more crabs than Monic, who has 4 fewer crabs than Bo. "
+                          "If Bo has 40 crabs, calculate the total number of crabs the three have together.", height=110)
+    cand = st.text_area("AI rewrite (paste the whole reply)", "", height=180,
+                        placeholder="Paste the rewrite from any chatbot here")
+    t = st.radio("What was asked for", ["plain", "chunked", "naive"], horizontal=True,
+                 format_func={"plain": "Plain language", "chunked": "Chunked", "naive": "One-line request"}.get)
+    if st.button("Check") and cand.strip():
+        st.session_state["paste"] = ({**core.live_check(source, cand, t), "adapted_problem": cand},
+                                     "Pasted rewrite (rules check, free, no model)")
+    if "paste" in st.session_state:
+        show_result(source, *st.session_state["paste"])
+
+
 def main() -> None:
     st.set_page_config(page_title="SafeAdapt demo", layout="wide")
     st.title("SafeAdapt: checking AI rewrites of math word problems")
     args = cli_args()
-    mode = st.sidebar.radio("Mode", ["Offline", "Live"], index=0 if (args.offline or not os.environ.get("ANTHROPIC_API_KEY")) else 1)
-    offline_mode(args) if mode == "Offline" else live_mode()
+    modes = ["Offline", "Check a pasted rewrite", "Live"]
+    mode = st.sidebar.radio("Mode", modes, index=0 if (args.offline or not os.environ.get("ANTHROPIC_API_KEY")) else 2)
+    {"Offline": lambda: offline_mode(args), "Check a pasted rewrite": paste_mode, "Live": live_mode}[mode]()
     st.divider()
     st.caption(CAVEAT)
 
