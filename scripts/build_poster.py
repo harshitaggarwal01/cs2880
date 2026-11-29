@@ -314,7 +314,7 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     P.rich(M, 2.55, W - 2 * M - 4.6, "Auditing AI accessibility rewrites of math word problems for students with "
                                      "disabilities", 42, "#C9D6E2", base={"italic": True})
     P.rich(M, 3.55, W - 2 * M - 4.6, [("Harshit Aggarwal  ·  Cathy Liu", {"bold": True, "color": CREAM}),
-                                      ("     CS 2880: AI for Social Impact  ·  Brown University  ·  Fall 2026",
+                                      ("     Harvard COMPSCI 2880: AI for Social Impact  ·  Fall 2026",
                                        {"color": "#C9D6E2"})], 32)
     try:
         import qrcode

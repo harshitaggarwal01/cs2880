@@ -1,6 +1,6 @@
 # SafeAdapt-Math: when "easier to read" becomes "easier to solve"
 
-**Auditing AI accessibility rewrites of math word problems.** Final report, CS 2880 (AI for Social Impact), Brown University.
+**Auditing AI accessibility rewrites of math word problems.** Final report, Harvard COMPSCI 2880 (AI for Social Impact), Fall 2026.
 
 Harshit Aggarwal · Cathy Liu · December 2026 · code and data: `harshitaggarwal01/cs2880`, branch `oscar-free-tier`
 

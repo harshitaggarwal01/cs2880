@@ -16,7 +16,7 @@ Classroom teachers, special-education staff and tutors who have used an AI tool 
 
 ## Consent text (shown first)
 
-> You are invited to a short survey (about 5 minutes) from a Brown University course project on how AI tools rewrite
+> You are invited to a short survey (about 5 minutes) from a Harvard COMPSCI 2880 course project on how AI tools rewrite
 > math word problems for students who need accessibility support. Participation is voluntary and anonymous. You may
 > skip any question or stop at any time. Please do not include student names, student work or any information that
 > could identify a student, a school or yourself in your answers. We use responses to build a set of example prompt
