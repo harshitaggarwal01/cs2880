@@ -32,6 +32,7 @@ import argparse
 import json
 import re
 import time
+import threading
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
@@ -208,7 +209,8 @@ def settings_for(temperature: float, seed: int) -> dict:
 
 
 def solve_model(model: str, texts: dict[str, str], cache_dir: Path, factory: Factory, prompt: str = PROMPT,
-                limit: int | None = None, log_every: int = 100, max_consecutive_errors: int = 20) -> dict:
+                limit: int | None = None, log_every: int = 100, max_consecutive_errors: int = 20,
+                workers: int = 1) -> dict:
     """Solve every (text, draw) not yet cached for one solver; append each result to its cache file. Texts are
     taken in a fixed order with all four draws of a text together, so a partial run leaves whole texts. After
     `max_consecutive_errors` failed calls in a row (server gone) the solver stops; a rerun resumes."""
@@ -218,10 +220,19 @@ def solve_model(model: str, texts: dict[str, str], cache_dir: Path, factory: Fac
     todo = [(sha, d) for sha in sorted(texts) for d in DRAWS if (sha, d[0]) not in done]
     if limit is not None:
         todo = todo[:limit]
-    providers = {name: factory(model, settings_for(temp, seed)) for name, temp, seed in DRAWS}
+    local = threading.local()   # one provider set per worker thread (no shared client state across threads)
+
+    def call(item):
+        sha, (name, temp, seed) = item
+        if not hasattr(local, "p"):
+            local.p = {n: factory(model, settings_for(t, s)) for n, t, s in DRAWS}
+        return item, call_with_one_retry(local.p[name], system, fill(user_t, problem_text=texts[sha]))
+
     errors, streak, called, t0 = 0, 0, 0, time.time()
-    for i, (sha, (name, temp, seed)) in enumerate(todo, 1):
-        res = call_with_one_retry(providers[name], system, fill(user_t, problem_text=texts[sha]))
+    ex = ThreadPoolExecutor(max(1, workers))
+    # `workers` requests in flight (Ollama serves them in parallel with OLLAMA_NUM_PARALLEL >= workers); results
+    # come back in submission order and only this thread appends to the cache file
+    for i, ((sha, (name, temp, seed)), res) in enumerate(ex.map(call, todo), 1):
         pred, how = parse_answer(res.get("raw_output"))
         append_jsonl(path, {"solver": model, "text_sha256": sha, "draw": name, "temperature": temp, "seed": seed,
                             "prompt_version": prompt, "prompt_sha256": prompt_sha,
@@ -239,6 +250,7 @@ def solve_model(model: str, texts: dict[str, str], cache_dir: Path, factory: Fac
             print(f"[{model}] STOPPED after {streak} failed calls in a row (last: {res.get('error')}); rerun to resume",
                   flush=True)
             break
+    ex.shutdown(wait=True, cancel_futures=True)
     after = load_cache(path, prompt_sha)
     missing = sum((sha, d[0]) not in after for sha in texts for d in DRAWS)
     return {"model": model, "texts": len(texts), "cached_before": len(done), "called": called, "errors": errors,
@@ -246,10 +258,10 @@ def solve_model(model: str, texts: dict[str, str], cache_dir: Path, factory: Fac
 
 
 def solve(models: list[str], texts: dict[str, str], cache_dir: Path, factory: Factory, prompt: str = PROMPT,
-          limit: int | None = None, parallel: bool = True, log_every: int = 100) -> list[dict]:
-    """One thread per solver (each writes only its own cache file); Ollama serves different models concurrently."""
+          limit: int | None = None, parallel: bool = True, log_every: int = 100, workers: int = 1) -> list[dict]:
+    """One thread per solver (each writes only its own cache file), each with `workers` requests in flight."""
     Path(cache_dir).mkdir(parents=True, exist_ok=True)
-    run = lambda m: solve_model(m, texts, cache_dir, factory, prompt, limit, log_every)  # noqa: E731
+    run = lambda m: solve_model(m, texts, cache_dir, factory, prompt, limit, log_every, workers=workers)  # noqa: E731
     if parallel and len(models) > 1:
         with ThreadPoolExecutor(len(models)) as ex:
             return list(ex.map(run, models))
@@ -568,6 +580,8 @@ def main(argv: list[str] | None = None) -> None:
             p.add_argument("--base-url", required=True, help="Ollama OpenAI-compatible endpoint, e.g. .../v1")
             p.add_argument("--limit", type=int, help="at most this many new calls per solver (smoke test)")
             p.add_argument("--sequential", action="store_true", help="one solver at a time")
+            p.add_argument("--workers", type=int, default=1,
+                           help="requests in flight per solver (set OLLAMA_NUM_PARALLEL >= this on the server)")
         if name == "analyse":
             p.add_argument("--boot", type=int, default=B)
             p.add_argument("--analysis-dir", help="default data/outputs/<run>/analysis")
@@ -605,9 +619,12 @@ def main(argv: list[str] | None = None) -> None:
               f"{len(args.models)} solvers run concurrently without slowing each other, {h * len(args.models):.1f} h "
               "if sequential")
         return
-    for s in solve(args.models, texts, cache_dir, ollama_factory(args.base_url), limit=args.limit,
-                   parallel=not args.sequential):
+    results = solve(args.models, texts, cache_dir, ollama_factory(args.base_url), limit=args.limit,
+                    parallel=not args.sequential, workers=args.workers)
+    for s in results:
         print(s)
+    if any(s["missing_after"] for s in results):
+        raise SystemExit(10)   # incomplete: the sbatch skips the analysis and a chained job resumes
 
 
 if __name__ == "__main__":

@@ -218,3 +218,18 @@ class Repo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ParallelWorkersTest(unittest.TestCase):
+    def test_workers_give_same_cache_as_serial(self):
+        import tempfile
+        texts = {f"sha{i}": f"Tom has {i} apples and buys 2 more. How many apples?" for i in range(12)}
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            serial = st.solve(["m1"], texts, Path(a), st.fake_factory(), log_every=10 ** 9, workers=1)
+            par = st.solve(["m1"], texts, Path(b), st.fake_factory(), log_every=10 ** 9, workers=6)
+            self.assertEqual(serial[0]["missing_after"], 0)
+            self.assertEqual(par[0]["missing_after"], 0)
+            key = lambda r: (r["text_sha256"], r["draw"])  # noqa: E731
+            ra = sorted(st.read_jsonl(st.cache_path(Path(a), "m1")), key=key)
+            rb = sorted(st.read_jsonl(st.cache_path(Path(b), "m1")), key=key)
+            self.assertEqual([(key(r), r["pred"]) for r in ra], [(key(r), r["pred"]) for r in rb])

@@ -26,6 +26,8 @@ RUN=${RUN:-ollama-v1}
 SOLVERS=${SOLVERS:-"llama3.2:3b gemma3:1b"}
 LIMIT=${LIMIT:-}
 SEQUENTIAL=${SEQUENTIAL:-}
+WORKERS=${WORKERS:-8}                        # requests in flight per solver (Ollama serves them in parallel)
+export OLLAMA_NUM_PARALLEL=$WORKERS
 [ -f .venv/bin/activate ] && . .venv/bin/activate
 mkdir -p logs
 # A private port per job: 11434 (the frozen pipeline's) may be held by another job on a shared node.
@@ -44,7 +46,7 @@ echo "solver models present: $SOLVERS"
 
 # 3. solves (resumable; a solver stops itself after 20 failed calls in a row)
 python src/solve_test.py solve --run "$RUN" --models $SOLVERS --base-url "http://127.0.0.1:$OLLAMA_PORT/v1" \
-  ${LIMIT:+--limit "$LIMIT"} ${SEQUENTIAL:+--sequential}
+  --workers "$WORKERS" ${LIMIT:+--limit "$LIMIT"} ${SEQUENTIAL:+--sequential}
 echo "solves finished $(date -Is)"
 
 # 4. stop Ollama before the CPU step (frees the GPU; the EXIT trap is then not needed)

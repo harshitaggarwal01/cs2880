@@ -227,10 +227,10 @@ class CappedRun(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def run_(self, cap, priors, names=("cheap", "dear"), chunk=20):
+    def run_(self, cap, priors, names=("cheap", "dear"), chunk=20, workers=1):
         with redirect_stdout(io.StringIO()):
             return jv.run_critics(list(names), self.specs, CFG, self.gens, self.ids, self.run_dir, self.out_dir, cap,
-                                  chunk, self.sources, CFG["prices"], priors, log=self.log.append)
+                                  chunk, self.sources, CFG["prices"], priors, log=self.log.append, workers=workers)
 
     def n_rows(self, name):
         return len(jv.rows(jv.out_file(self.out_dir, name)))
@@ -284,6 +284,26 @@ class CappedRun(unittest.TestCase):
         vs = jv.rows(jv.out_file(self.out_dir, "cheap"))
         self.assertEqual(len(vs), 30)
         self.assertFalse(any((v.get("critic") or {}).get("_error") for v in vs))
+
+    def test_parallel_workers_write_every_row_once(self):
+        self.specs["free"] = spec("free", "free-model", paid=False)
+        rc = self.run_(0.0, {"free": (0.0, 0.0)}, names=("free",), chunk=12, workers=4)
+        self.assertEqual(rc, 0)
+        ids = [v["output_id"] for v in jv.rows(jv.out_file(self.out_dir, "free"))]
+        self.assertEqual(sorted(ids), self.ids)                       # all 30, no duplicates
+        self.assertEqual(list(self.out_dir.glob("*.w*")), [])         # worker files merged and removed
+
+    def test_leftover_worker_file_is_merged_on_resume(self):
+        self.specs["free"] = spec("free", "free-model", paid=False)
+        self.run_(0.0, {"free": (0.0, 0.0)}, names=("free",))
+        out = jv.out_file(self.out_dir, "free")
+        rs = jv.rows(out)
+        out.write_text("".join(json.dumps(r) + "\n" for r in rs[:20]))           # job killed: 10 rows only in w0
+        (self.out_dir / f"{out.name}.w0").write_text("".join(json.dumps(r) + "\n" for r in rs[15:]))
+        before = len(FakeCritic.calls)
+        self.run_(0.0, {"free": (0.0, 0.0)}, names=("free",))
+        self.assertEqual(len(FakeCritic.calls), before)                # nothing re-judged
+        self.assertEqual(sorted(v["output_id"] for v in jv.rows(out)), self.ids)
 
     def test_free_judge_runs_without_cap_arithmetic(self):
         self.specs["free"] = spec("free", "free-model", paid=False)

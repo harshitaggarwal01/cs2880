@@ -190,9 +190,25 @@ def spent(out_dir: Path, specs: dict[str, dict], prices: dict) -> float:
 
 # ------------------------------------------------------------------ the capped run
 
+def merge_worker_files(out: Path) -> int:
+    """Append rows of leftover worker files (<out>.w<k>) to `out`, skipping ids already there, then delete them.
+    Called before each critic starts (recovers rows from a job killed mid-chunk) and after each parallel chunk."""
+    from common import append_jsonl
+    from llm import done_ids
+    have, n = (done_ids(out) if out.exists() else set()), 0
+    for f in sorted(out.parent.glob(out.name + ".w*")):
+        for r in rows(f):
+            if r.get("output_id") and r["output_id"] not in have:
+                append_jsonl(out, r)
+                have.add(r["output_id"])
+                n += 1
+        f.unlink()
+    return n
+
+
 def run_critics(names: list[str], specs: dict[str, dict], cfg: dict, gens: dict[str, dict], ids: list[str],
                 run_dir: Path, out_dir: Path, cap: float, chunk: int, sources: dict[str, str], prices: dict,
-                priors: dict[str, tuple[float, float]], verify_fn=None, log=print) -> int:
+                priors: dict[str, tuple[float, float]], verify_fn=None, log=print, workers: int = 1) -> int:
     """Run `names` cheapest first on `ids` under `cap` (see module docstring). Returns 0, or 1 on a failure stop."""
     import verify
     from llm import done_ids
@@ -201,6 +217,8 @@ def run_critics(names: list[str], specs: dict[str, dict], cfg: dict, gens: dict[
     skipped = []
     for name in sorted(names, key=lambda n: priors[n][0]):
         spec, out = specs[name], out_file(out_dir, name)
+        if merge_worker_files(out):
+            log(f"MERGED {name}: rows from an interrupted parallel chunk")
         purged = purge_technical_failures(out)
         if purged:
             log(f"RETRY {name}: {purged} rows without a reply were dropped and will be retried")
@@ -244,7 +262,16 @@ def run_critics(names: list[str], specs: dict[str, dict], cfg: dict, gens: dict[
                 skipped.append(name)
                 break
             part = todo[i:i + n]
-            verify_fn(part, run_dir / GENS, out, cfg, verify.ALL_LAYERS, name, spec, sources, False, False)
+            k = min(max(1, workers), len(part))
+            if k == 1:
+                verify_fn(part, run_dir / GENS, out, cfg, verify.ALL_LAYERS, name, spec, sources, False, False)
+            else:   # k requests in flight: each worker writes its own file; merged into `out` by this thread
+                from concurrent.futures import ThreadPoolExecutor
+                jobs = [(part[j::k], out.parent / f"{out.name}.w{j}") for j in range(k)]
+                with ThreadPoolExecutor(k) as ex:
+                    list(ex.map(lambda jo: verify_fn(jo[0], run_dir / GENS, jo[1], cfg, verify.ALL_LAYERS, name, spec,
+                                                     sources, False, False), jobs))
+                merge_worker_files(out)
             i += n
             got = {v["output_id"]: v for v in rows(out)}
             tech = sum(technical_failure(got[g["output_id"]]) for g in part if g["output_id"] in got)
@@ -354,6 +381,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--critics", help="comma-separated v2 critics (default: every paid v2 critic)")
     ap.add_argument("--cap", type=float, help="USD (default: budget_usd in --config)")
     ap.add_argument("--chunk", type=int, default=20, help="rows per verify call between cap checks")
+    ap.add_argument("--workers", type=int, default=1, help="requests in flight per critic (free GPU judge: set "
+                    "OLLAMA_NUM_PARALLEL >= this; paid judges: keep 1, the per-model rate limit applies)")
     ap.add_argument("--allow-extract", action="store_true", help="allow extractor calls for uncached texts (GPU job)")
     ap.add_argument("--boot", type=int, default=2000)
     a = ap.parse_args(argv)
@@ -441,7 +470,7 @@ def main(argv: list[str] | None = None) -> int:
               f"extractor (use --allow-extract only inside a job that runs its own Ollama); nothing was called")
         return 3
     return run_critics(names, specs, cfg2, gens, ids, run_dir, out_dir, cap, a.chunk, sources, prices, priors,
-                       log=lambda s: print(s, flush=True))
+                       log=lambda s: print(s, flush=True), workers=a.workers)
 
 
 if __name__ == "__main__":

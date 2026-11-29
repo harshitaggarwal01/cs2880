@@ -7,7 +7,7 @@ export OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT
 export OLLAMA_CONTEXT_LENGTH=16384          # server-side num_ctx (the OpenAI endpoint cannot set it per request)
 export OLLAMA_KEEP_ALIVE=-1                 # keep models resident between calls
 export OLLAMA_MAX_LOADED_MODELS=4           # 48 GB GPU holds the rewriters or critic+extractor together
-export OLLAMA_NUM_PARALLEL=1                # the pipeline is sequential; save KV-cache memory
+export OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-1}   # the pipeline is sequential (1); parallel jobs raise it
 export OLLAMA_FLASH_ATTENTION=1
 mkdir -p logs
 SERVE_LOG=logs/ollama-serve-${SLURM_JOB_ID:-local}.log

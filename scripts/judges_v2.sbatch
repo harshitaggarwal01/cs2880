@@ -21,10 +21,11 @@ KEYFILE="$HOME/.config/safeadapt/openrouter.env"
 [ "$(stat -c %a "$KEYFILE" 2>/dev/null)" = "600" ] || { echo "FATAL: $KEYFILE missing or not chmod 600"; exit 2; }
 set +x; . "$KEYFILE"
 echo "== judge-prompt ablation (paid), $(date -Iseconds)"
-python scripts/judges_v2.py select
+# several of these jobs may run at once (one per judge): never rewrite the shared id list concurrently
+[ -s data/outputs/ollama-v1/judges_v2/careful_ids.txt ] || python scripts/judges_v2.py select
 python scripts/judges_v2.py project ${CRITICS:+--critics "$CRITICS"} ${CAP:+--cap "$CAP"}
 rc=0
-python scripts/judges_v2.py run ${CRITICS:+--critics "$CRITICS"} ${CAP:+--cap "$CAP"} || rc=$?
-python scripts/judges_v2.py analyse
+python scripts/judges_v2.py run ${CRITICS:+--critics "$CRITICS"} ${CAP:+--cap "$CAP"} ${CHUNK:+--chunk "$CHUNK"} || rc=$?
+[ "${ANALYSE:-1}" = "1" ] && python scripts/judges_v2.py analyse
 echo "== done (run exit $rc) $(date -Iseconds)"
 exit $rc

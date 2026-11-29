@@ -16,6 +16,8 @@
 #SBATCH -o logs/judges-v2-free-%x-%j.out
 set -euo pipefail
 CRITICS=${CRITICS:-qwen_big_c_v2s,qwen_big_c_v2f}
+WORKERS=${WORKERS:-8}                       # requests in flight; Ollama serves them in parallel on one 48 GB GPU
+export OLLAMA_NUM_PARALLEL=$WORKERS
 [ -f .venv/bin/activate ] && . .venv/bin/activate
 # oscar_ollama_env.sh starts OUR server on 127.0.0.1:11434 (fails closed if another one answers) and checks every
 # model its CFG names. config.ollama-paid-v2.yaml also names OpenRouter models, so the check uses the frozen free-tier
@@ -23,7 +25,7 @@ CRITICS=${CRITICS:-qwen_big_c_v2s,qwen_big_c_v2f}
 CFG=config.ollama.yaml
 source scripts/oscar_ollama_env.sh
 echo "== judge-prompt ablation (free), CRITICS=$CRITICS node=$(hostname) start=$(date -Is)"
-python scripts/judges_v2.py select
-python scripts/judges_v2.py run --critics "$CRITICS" --allow-extract
+[ -s data/outputs/ollama-v1/judges_v2/careful_ids.txt ] || python scripts/judges_v2.py select
+python scripts/judges_v2.py run --critics "$CRITICS" --allow-extract --workers "$WORKERS"
 python scripts/judges_v2.py analyse
 echo "done: end=$(date -Is)"
