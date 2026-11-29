@@ -56,5 +56,5 @@ trap - EXIT
 echo "ollama stopped $(date -Is)"
 
 # 5. CPU analysis: labels joined via evaluate.prepare(labels, key); aggregates only
-python src/solve_test.py analyse --run "$RUN" --models $SOLVERS
+[ "${ANALYSE:-1}" = "1" ] && python src/solve_test.py analyse --run "$RUN" --models $SOLVERS
 echo "done: end=$(date -Is)"

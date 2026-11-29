@@ -4,7 +4,7 @@ module load ollama 2>/dev/null || true
 export OLLAMA_MODELS=${OLLAMA_MODELS:-/oscar/data/shared/ollama_models}   # read-only; never `ollama pull` here
 OLLAMA_PORT=${OLLAMA_PORT:-11434}           # the frozen pipeline uses 11434; stand-in label jobs pick their own
 export OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT
-export OLLAMA_CONTEXT_LENGTH=16384          # server-side num_ctx (the OpenAI endpoint cannot set it per request)
+export OLLAMA_CONTEXT_LENGTH=${OLLAMA_CONTEXT_LENGTH:-16384}          # server-side num_ctx (the OpenAI endpoint cannot set it per request)
 export OLLAMA_KEEP_ALIVE=-1                 # keep models resident between calls
 export OLLAMA_MAX_LOADED_MODELS=4           # 48 GB GPU holds the rewriters or critic+extractor together
 export OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-1}   # the pipeline is sequential (1); parallel jobs raise it
