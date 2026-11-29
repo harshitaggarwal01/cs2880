@@ -260,6 +260,31 @@ Two weak open models, Llama 3.2 3B and Gemma 3 1B, solved each of the 111 origin
   - Human SAFE flipped on 2 of the 10 regenerations whose text changed.
 - **Cost:** one university A40 GPU, about 21.5 hours of wall time and 6,259 local LLM calls to write, check and repair every rewrite, with no API fees. The solve test and the free rubric-prompt judge added about 2 GPU-hours. Paid frontier judges cost $11.42 for the judge comparison and $9.19 for the rubric-prompt test. Teacher time is the real cost: the 1.5 minutes per flagged rewrite is a planning figure, not a measurement.
 
+### 5.8 Incentives: an inspection game with measured detection rates
+
+Added 2026-11-29 (`src/inspection_game.py`, `docs/methods/inspection_game.md`, `analysis/inspection_game.csv`). A vendor chooses careful prompting (69 of 310 unsafe) or the one-line request (277 of 300 unsafe) and gains b per rewrite from cutting corners. A district audits a share p of rewrites, flags them with a given checker, and charges F per penalised flag, either every flag (φ = 1) or only flags a human confirms (φ = 0). Careful prompting is the vendor's best response when p ≥ p\* = (b/F) / m, where m is how much more often the one-line request is penalised.
+
+- **Deterring the one-line request is cheap with almost any checker.** A perfect checker needs p\* = 0.29 at b/F = 0.2 (p\* scales linearly with b/F). Rules REJECT need 0.22, and GPT-6.1 Sol with the rubric 0.29–0.30.
+- **Precision matters for incentives, not only recall.** When every flag is penalised, 31% (Sol with the rubric) to 78% (rules REJECT-or-REVIEW) of a careful vendor's expected penalty comes from false alarms, so low-precision checkers need 1.19–1.48 times the audits. A very low-precision judge (Llama 3B, 23% precision) cannot deter at all once b/F exceeds 0.07.
+- **Catching careful-prompt failures also raises the audit rate needed,** because it penalises the careful vendor too: Sol with the rubric needs 24–35% more audits than with its original prompt. Its value shows up as removal instead. With commitment, at b/F = 0.2, audit cost 0.3 and value 0.5, it lets 157–162 unsafe rewrites per 1,000 reach students, against 211–219 for the original-prompt judges, the free judge and rules REJECT. (Removal alone is not the goal: a checker that flags everything removes every unsafe rewrite and every safe one too, so `inspection_game.csv` reports safe rewrites delivered alongside.)
+- **Limits:** b, F and the audit cost are assumptions, reported as curves. The vendor can only switch prompts. Some one-line detection rates are derived or assumed (the method note bounds their effect at 0.02 on the margin). The bootstrap intervals ignore clustering by problem.
+
+### 5.9 Fewer labels for future audits: active, stratified PPI
+
+Added 2026-11-29 (`src/active_ppi.py`, `docs/methods/active_ppi.md`, `analysis/active_ppi.csv`). How many human labels does it take to estimate a new tool's unsafe rate? We resampled audits of the 610 labelled first-pass AI rewrites (500 repetitions per budget).
+
+| Method | 95% CI width at 50 / 100 / 200 / 300 labels | Coverage |
+|---|---|---|
+| Classical (random labels only) | 0.275 / 0.194 / 0.137 / 0.112 | 0.96–0.98 |
+| Stratified by rewriter × prompt, labels only | 0.185 / 0.133 / 0.093 / 0.076 | 0.94–0.96 |
+| PPI++ with the learned checker (uniform sampling) | 0.180 / 0.136 / 0.106 / 0.093 | 0.97–0.99 |
+| **Stratified active PPI with the learned checker** | **0.168 / 0.116 / 0.082 / 0.068** | 0.94–0.95 |
+
+- Stratified active PPI reaches the classical 300-label precision with about 107 labels (64% fewer).
+- Most of the saving comes from stratifying by rewriter × prompt (140 labels with no predictor at all); the learned checker and uncertainty-driven sampling save a further 18–24% at every budget. The free checker's flag adds nothing once the design is stratified.
+- `active_ppi.py plan` picks which items to label for a new tool (the §3.2 tools audit in `docs/plan/NEXT_PHASE.md`).
+- **Limits:** the population is our own labelled set, whose strata differ sharply (realistic prompt 85–98% unsafe, careful 8–40%), which favours stratification. The learned score was cross-fitted over problems, not rewriters, so the gain for a genuinely new tool may be smaller (width, not validity, is affected).
+
 ## 6. Ethics and broader impact
 
 - **Who benefits:**
