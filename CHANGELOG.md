@@ -7,6 +7,25 @@ and this project uses semantic versioning where applicable.
 
 ## [Unreleased]
 
+### Judge-prompt test and "easier to solve" test: results (2026-11-29)
+- **Judges need the rubric** (`analysis/judges_v2.csv`). These are catches out of the 69 careful-prompt failures, original prompt → best new prompt:
+  - GPT-6.1 Sol 15 → 67;
+  - Haiku 13 → 52;
+  - Sonnet 12 → 49;
+  - Luna 13 → 33;
+  - the free Qwen 32B 5 → 5.
+  - Paired McNemar p < 0.001 for every paid judge. The new paid runs cost $9.19.
+- **Easier to solve** (`analysis/solve_test.{csv,md}`):
+  - leak-only rewrites raise Gemma 1B's accuracy from 36% to 60% and Llama 3B's from 78% to 86%;
+  - SAFE rewrites leave accuracy unchanged;
+  - changed-math rewrites do not lower accuracy against the original gold, contrary to the pre-stated hypothesis. This matches the "If…" sensitivity analysis.
+- **Speed-ups** that made both experiments run overnight:
+  - parallel requests (`--workers`);
+  - per-job Ollama context length (16k per slot overflowed the GPU);
+  - Ollama's native API with `num_thread` set to the allocated CPUs (llama.cpp had started one thread per node core).
+- **Poster:** the judge chart now shows each judge with and without the rubric; "How we fix it" and the take-home are rewritten; the "easier to solve" result is added; the paid-spend line is updated.
+- **Final report:** new sections "Judges need the rubric" and "Easier to solve".
+
 ### Review response: corrected claims, sensitivity analyses, revised poster (2026-11-28, night)
 - An independent adversarial review found four factual errors in the poster and report. All are fixed:
   - the "40.4% of all 1,044 AI rewrites" figure (its strata include the control) is removed;

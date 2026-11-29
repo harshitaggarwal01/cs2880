@@ -20,7 +20,8 @@ Two annotators labelled 1,062 rewrites blind; 323 were double-labelled, and ever
 - **Careful prompts:** 22% changed it (69 of 310). Most of these restate an "If…" condition as a fact; 5% change something else.
 - **Control:** 5% (2 of 38).
 - **Prompting buys safety by not adapting:** no prompt produced rewrites that were both safe and more readable more than 23% of the time.
-- **AI judges** catch few careful-prompt failures: 5 to 15 of 69, free or frontier.
+- **Easier to solve, measured:** rewrites that leak raise a weak model's accuracy on the original question. Gemma 3 1B goes from 36% to 60%; Llama 3.2 3B from 78% to 86%. SAFE rewrites leave accuracy unchanged.
+- **AI judges need the rubric.** With a generic prompt, the judges catch 5–15 of the 69 careful-prompt failures. Given our written rubric, GPT-6.1 Sol catches 67, Claude Haiku 52 and Claude Sonnet 49. The free local Qwen 32B judge stays at 5.
 - **A small checker trained on our labels** catches 55 of 69, tested on problems it never saw.
 - **Risk control:** with that checker's score, conformal risk control auto-passes 47% of careful-prompt rewrites at α = 5%. The rule-based score passes none.
 
@@ -170,7 +171,26 @@ Share of rewrites that humans judged a different task (not SAFE):
   - That recall comes almost entirely from the one-line-request cases: on careful prompts they catch 5 to 15 of 69 (table above).
 - **Label-free check** (54 careful-prompt rewrites whose answer changed according to our program check, each confirmed by hand):
   - The judges flag 4 (Gemma) to 18 (GPT-6.1 Sol).
-  - The judge prompt asks for a rubric verdict without solving. A follow-up tests "solve both and compare" and few-shot prompts on the same items (`docs/methods/judges_v2.md`).
+  - The original judge prompt (`critic_v1`) asks for a rubric verdict without solving.
+- **Judges need the rubric** (`judges_v2.csv`, `docs/methods/judges_v2.md`). We re-ran every judge on the 310 labelled careful-prompt rewrites with two new prompts:
+  - "solve both and compare" (`critic_v2_solve`), which also states the rules of rubric v1.2;
+  - the rubric with worked examples (`critic_v2_fewshot`). Its 6 examples come only from the 10 practice problems.
+
+  Catches out of the 69 human-flagged failures:
+
+  | Judge | Original prompt | Solve both | Rubric + examples | Share flagged (best) | Precision (best) |
+  |---|---:|---:|---:|---:|---:|
+  | GPT-6.1 Sol | 15 | **67** | 66 | 32% | 68% |
+  | Claude Haiku 5.5 | 13 | 32 | **52** | 25% | 68% |
+  | Claude Sonnet 5.5 | 12 | 25 | **49** | 24% | 67% |
+  | GPT-6 Luna | 13 | 31 | **33** | 18% | 60% |
+  | Qwen3 32B (free, local) | 5 | 3 | 5 | 3% | 56% |
+
+  - Every paid judge improves significantly (paired McNemar p < 0.001). The free judge does not.
+  - With the rubric, GPT-6.1 Sol beats our learned checker: 67 vs 55, at a similar flag rate (32% vs 37%) and higher precision (68% vs 48%). It costs about $0.004 per rewrite.
+  - Most of the gain comes from teaching the judge where the line is. The new prompts state the strict "If…" rule, and 56 of the 69 failures fall under it.
+  - The finding: a frontier judge can enforce the line once a human-calibrated rubric defines it. The free local judge cannot, so on the free tier the learned checker is the way to get protection.
+  - The new prompts cost $9.19 for all four paid judges together.
 - **No same-family favoritism detected:** odds ratio 1.15, 95% CI 0.89–1.49, p = 0.29.
 - **Label-free auditing is misleading here.** An unsupervised Dawid–Skene fit over the three free judges rates the Qwen critic at sensitivity 0.91 and specificity 0.9997. Against human labels its recall is 0.80 overall and 0.07 on careful prompts. Auditing this task needs human labels.
 
@@ -192,14 +212,32 @@ Share of rewrites that humans judged a different task (not SAFE):
   - The offline contextual-bandit policy does not beat the non-AI splitter on safe-and-useful value (0.105 vs 0.132; difference −0.03, CI −0.18 to 0.13).
   - In simulation, the off-policy estimators land within 4 points of the true value.
 
-### 5.6 Robustness and cost
+### 5.6 Easier to solve: a behavioural test
+
+Two weak open models, Llama 3.2 3B and Gemma 3 1B, solved each of the 111 original problems and each of the 642 labelled rewrites. Each text got four solves: one greedy, plus three samples at T = 0.7. Answers are scored against the original problem's gold answer (`solve_test.md`, `docs/methods/solve_test.md`).
+
+| Human label of the rewrite | Gemma 3 1B: original → rewrite | Llama 3.2 3B: original → rewrite |
+|---|---|---|
+| SAFE (259 rewrites) | 38% → 39% (+1, CI −3 to +6) | 74% → 74% (+0, CI −4 to +4) |
+| Leaks only (182) | **36% → 60% (+24, CI +14 to +34)** | **78% → 86% (+8, CI +3 to +14)** |
+| Changed math (150) | 33% → 45% (+11, CI +2 to +20) | 75% → 76% (+1, CI −6 to +7) |
+
+- **Leaky rewrites really are easier to solve,** most of all for the weakest solver. This is the title's claim, measured on behaviour rather than labels.
+- **SAFE rewrites leave difficulty unchanged:** the accommodation keeps the task.
+- **The "changed math" group does not lose accuracy** against the original gold, contrary to the hypothesis we wrote down in advance.
+  - On careful prompts the change is near zero.
+  - On the one-line request it is positive for Gemma, because those rewrites also leak.
+  - This matches the sensitivity analysis (5.2): most careful-prompt "math" failures restate an "If…" without changing the answer.
+- 179 of the 182 leak-only rewrites come from the one-line request.
+
+### 5.7 Robustness and cost
 
 - **Adaptive red team:** an attacker rewriting to slip past the checker moved the rules layer's held-out recall from 11/15 to 10/15 over three rounds. The sample is small.
 - **Held-out problems:** the checker rejects 10 of 61 careful-prompt rewrites of the 12 GSM1K problems (16%), similar to GSM8K's 13%.
 - **Reproducibility:**
   - 93% of regenerations with the fixed seed are text-identical.
   - Human SAFE flipped on 2 of the 10 regenerations whose text changed.
-- **Cost:** one university A40 GPU, about 21.5 hours of wall time and 6,259 local LLM calls, with no API fees. Paid frontier judges cost $11.42 in total. Teacher time is the real cost: the 1.5 minutes per flagged rewrite is a planning figure, not a measurement.
+- **Cost:** one university A40 GPU, about 21.5 hours of wall time and 6,259 local LLM calls, with no API fees. Paid frontier judges cost $11.42 for the judge comparison and $9.19 for the rubric-prompt test. Teacher time is the real cost: the 1.5 minutes per flagged rewrite is a planning figure, not a measurement.
 
 ## 6. Ethics and broader impact
 
@@ -220,11 +258,6 @@ Share of rewrites that humans judged a different task (not SAFE):
 
 ## 7. Next steps
 
-In progress for this report:
-- a behavioural test of "easier to solve", in which weak models solve each original and rewrite (`docs/methods/solve_test.md`);
-- the judge-prompt ablation (`docs/methods/judges_v2.md`).
-
-Next:
 
 - Co-design the rubric with special-education teachers, students and families.
 - Grow the trained checker with more human labels. It is already the strongest layer on careful-prompt rewrites.

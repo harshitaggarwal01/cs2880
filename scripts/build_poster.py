@@ -134,6 +134,25 @@ def numbers(analysis: Path) -> dict:
     top = cc.drop(index="(all splits)").sort_values("freq", ascending=False).iloc[0]
     n["cascade_heldout"] = {"policy": top.name, "freq": float(top.freq), "unsafe": float(top.unsafe_shipped_mean),
                             "lo": float(top.unsafe_shipped_lo), "hi": float(top.unsafe_shipped_hi)}
+    jv = pd.read_csv(analysis / "judges_v2.csv")
+    jv = jv[jv.basis == "not_safe"]
+    n["judges_v2"] = {}
+    for judge, g in jv.groupby("judge"):
+        v1 = g[g.prompt == "v1"].iloc[0]
+        best = g[g.prompt != "v1"].sort_values("tp", ascending=False).iloc[0]
+        n["judges_v2"][judge] = {"v1": int(v1.tp), "v1_flag": float(v1.flag_rate), "v2": int(best.tp),
+                                 "v2_flag": float(best.flag_rate), "v2_prompt": best.prompt,
+                                 "v2_precision": float(best.precision), "n_unsafe": int(v1.n_unsafe),
+                                 "usd": float(g[g.prompt == best.prompt].usd_spent.iloc[0])}
+    n["judges_v2_spend"] = float(jv[jv.prompt != "v1"].usd_spent.sum())
+    stt = pd.read_csv(analysis / "solve_test.csv")
+    stt = stt[(stt.transformation == "llm_all") & (stt.metric == "mean4")] if "metric" in stt else stt
+    n["solve"] = {}
+    for _, r in stt.iterrows():
+        if r.group in ("SAFE", "leak_only", "changed_math"):
+            n["solve"][(r.solver, r.group)] = {"acc_original": float(r.acc_original),
+                                               "acc_rewrite": float(r.acc_rewrite), "diff": float(r["diff"]),
+                                               "lo": float(r.ci_lo), "hi": float(r.ci_hi)}
     rep = analysis / "repair.json"
     if rep.exists():
         n["repair"] = json.loads(rep.read_text())
@@ -369,11 +388,14 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
                     [("of AI rewrites made with a one-line teacher request change the task", {"bold": True}),
                      (f" (human labels, {n['realistic_unsafe_k']} of {n['realistic_n']}). Careful prompts: "
                       f"{pct(care_u)} ({n['careful_unsafe_k']} of {n['careful_n']}).", {})], 29, CREAM)
+    sol, qwen = n["judges_v2"]["sol61c"], n["judges_v2"]["qwen_big_c"]
     yy = P.rich(x + 0.45, yy + 0.3, cw - 0.9, [("HOW WE FIX IT  ", {"bold": True, "color": ORANGE_T}),
-                                               (f"A checker trained on our labels catches {trained['caught']} of "
-                                                f"{trained['n_unsafe']} careful-prompt failures; with its score, risk "
-                                                f"control auto-passes {pct(crc['pass'])} of careful rewrites at "
-                                                "α = 5%. Teachers review the rest.", {})], 29, CREAM)
+                                               ("Give the judge our rubric: ", {"bold": True}),
+                                               (f"GPT-6.1 Sol then catches {sol['v2']} of {sol['n_unsafe']} careful-prompt "
+                                                f"failures (about ${sol['usd'] / 310:.3f} per rewrite). ", {}),
+                                               ("Free tier: ", {"bold": True}),
+                                               (f"the free judge cannot use the rubric ({qwen['v2']} of {qwen['n_unsafe']}); a "
+                                                f"checker trained on our labels catches {trained['caught']}.", {})], 28, CREAM)
     P.rich(x + 0.45, y + bh - 1.2, cw - 0.9, [("Ground truth: ", {"bold": True, "color": ORANGE_T}),
                                               ("1,062 rewrites labelled blind; 323 double-labelled; every "
                                                "disagreement settled jointly.", {})], 23, MUTED)
@@ -430,7 +452,8 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
                                                 "materials stay on campus.", {})],
         [("Mid-size free models deliver: ", {"bold": True}), ("Qwen 14B and Gemma 12B wrote usable rewrites for "
                                                               "all 124 problems.", {})],
-        [("Paid frontier judges, for comparison: ", {"bold": True}), ("$11.42 in total.", {})],
+        [("Paid frontier judges, for comparison: ", {"bold": True}),
+         (f"$11.42 for the judge comparison, ${n['judges_v2_spend']:.2f} for the rubric-prompt test.", {})],
         [("Teacher time: ", {"bold": True}), ("about 1.5 minutes per flagged rewrite (planning figure).", {})],
     ], size=29, gap=0.3)
     P.box(x, y0, cw, max(yy - y0 + 0.15, H - 0.9 - y0), PALE)
@@ -467,47 +490,64 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     ax.set_axisbelow(True)
     y += ch + 0.35
     best_useful = max(n["plain_useful"], n["chunked_useful"], n["realistic_useful"])
+    g1, l3 = n["solve"][("gemma3:1b", "leak_only")], n["solve"][("llama3.2:3b", "leak_only")]
     y = P.bullets(x, y, cw, [
-        [("The non-AI control is ", {"bold": True}), (f"{pct(1 - n['control_unsafe'])} SAFE", {"bold": True}),
-         (": the changes come from the AI.", {})],
+        [("Easier to solve, measured: ", {"bold": True}),
+         (f"rewrites that leak raise a 1B model's accuracy from {pct(g1['acc_original'])} to "
+          f"{pct(g1['acc_rewrite'])} (Llama 3B: {pct(l3['acc_original'])} \u2192 {pct(l3['acc_rewrite'])}); SAFE "
+          "rewrites leave it unchanged.", {})],
         [("Prompting buys safety by not adapting: ", {"bold": True}),
          (f"no prompt yields rewrites that are both safe and more readable more than {pct(best_useful)} of the "
           "time.", {})],
         [("Where the line sits matters: ", {"bold": True}),
-         (f"{n['careful_if_only']} of {n['careful_unsafe_k']} careful-prompt failures restate an “If…” "
-          f"condition; one-line-request failures do not hinge on it ({pct(n['realistic_lenient'])} under a lenient "
-          "reading).", {})],
+         (f"{n['careful_if_only']} of {n['careful_unsafe_k']} careful-prompt failures restate an \u201cIf\u2026\u201d "
+          "condition; one-line-request failures do not hinge on it.", {})],
     ], size=24, gap=0.12)
     y += 0.3
-    y = P.rich(x, y, cw, [("AI judges miss careful-prompt failures. ", {"bold": True}),
+    y = P.rich(x, y, cw, [("AI judges need the rubric. ", {"bold": True}),
                           (f"Of the {trained['n_unsafe']} careful-prompt rewrites humans flagged, each checker "
                            "catches (and the share of all careful rewrites it flags):", {})], 25) + 0.15
-    order = ["Qwen3 32B (free, primary)", "Gemma 3 12B (free)", "Claude Sonnet 5.5", "Claude Haiku 5.5",
-             "GPT-6 Luna", "GPT-6.1 Sol", "Rules: REJECT or REVIEW", "Full checker: REJECT or REVIEW", trained["checker"]]
-    short = {"Qwen3 32B (free, primary)": "Qwen 32B judge (free)", "Gemma 3 12B (free)": "Gemma 12B judge (free)",
-             "Rules: REJECT or REVIEW": "Our rules", "Full checker: REJECT or REVIEW": "Rules + critic + recompute",
-             trained["checker"]: "Learned checker (ours)"}
-    ch = H - 0.9 - y - 1.55
+    jv = n["judges_v2"]
+    jrows = [("GPT-6.1 Sol", "sol61c", False), ("Claude Haiku 5.5", "haiku55c", False),
+             ("Claude Sonnet 5.5", "sonnet55c", False), ("GPT-6 Luna", "luna6c", False),
+             ("Qwen 32B (free)", "qwen_big_c", True)]
+    ours = [("Learned checker (ours)", trained), ("Rules + critic + recompute", cc["Full checker: REJECT or REVIEW"]),
+            ("Our rules", cc["Rules: REJECT or REVIEW"])]
+    nrow = len(jrows) + len(ours)
+    ch = H - 0.9 - y - 2.0
     ax = P.axes(x + 4.6, y, cw - 4.6 - 1.7, ch)
-    for i, name in enumerate(reversed(order)):
-        d = cc[name]
-        c = C_AQUA if name not in JUDGE_ROWS else (C_BLUE if "free" in name else C_ORANGE)
-        ax.barh(i, d["caught"], height=0.64, color=c)
-        ax.text(d["caught"] + 0.8, i, f"{d['caught']}  · flags {pct(d['flag_rate'])}", va="center",
+    LIGHT = "#B9C4CF"
+    for k, (lab, key, free) in enumerate(jrows):
+        yy = nrow - 1 - k
+        d = jv[key]
+        ax.barh(yy + 0.2, d["v1"], height=0.36, color=LIGHT)
+        ax.barh(yy - 0.2, d["v2"], height=0.36, color=C_BLUE if free else C_ORANGE)
+        ax.text(max(d["v1"], d["v2"]) + 0.8, yy, f"{d['v1']} \u2192 {d['v2']}  \u00b7 flags {pct(d['v2_flag'])}",
+                va="center", fontsize=20, color=NAVY, fontweight="bold", zorder=5,
+                bbox={"facecolor": CREAM, "edgecolor": "none", "pad": 1.5})
+        ax.text(-1, yy, lab, va="center", ha="right", fontsize=22, color=NAVY)
+    for k, (lab, d) in enumerate(ours):
+        yy = len(ours) - 1 - k
+        ax.barh(yy, d["caught"], height=0.6, color=C_AQUA)
+        ax.text(d["caught"] + 0.8, yy, f"{d['caught']}  \u00b7 flags {pct(d['flag_rate'])}", va="center",
                 fontsize=20, color=NAVY, fontweight="bold", zorder=5,
                 bbox={"facecolor": CREAM, "edgecolor": "none", "pad": 1.5})
-        ax.text(-1, i, short.get(name, name), va="center", ha="right", fontsize=22, color=NAVY)
+        ax.text(-1, yy, lab, va="center", ha="right", fontsize=22, color=NAVY)
+    ax.axhline(len(ours) - 0.5, color=GRID, lw=1.5)
     ax.axvline(trained["n_unsafe"], color=RUST, lw=2.5, ls="--")
-    ax.set_xlim(0, trained["n_unsafe"] + 18)
+    ax.set_xlim(0, trained["n_unsafe"] + 26)
     ax.set_yticks([])
     ax.grid(axis="x", color=GRID, lw=1.2)
     ax.set_axisbelow(True)
     yl = y + ch + 0.5
-    for j, (c, t) in enumerate(((C_BLUE, "free AI judge"), (C_ORANGE, "paid AI judge"), (C_AQUA, "our checker"))):
-        P.rect(x + 0.2 + j * 4.3, yl + 0.08, 0.35, 0.35, c)
-        P.rich(x + 0.7 + j * 4.3, yl, 3.8, t, 20, INK2)
-    P.rich(x, yl + 0.6, cw, f"Dashed line: all {trained['n_unsafe']} failures. Llama 3B judge omitted (flags 88% of "
-                            "everything).", 19, INK2, base={"italic": True})
+    for j2, (c, t) in enumerate(((LIGHT, "AI judge, original prompt"), (C_ORANGE, "paid AI judge + our rubric"),
+                                 (C_BLUE, "free AI judge + our rubric"), (C_AQUA, "our checker (free)"))):
+        lx, ly = x + 0.2 + (j2 % 2) * (cw / 2), yl + (j2 // 2) * 0.45
+        P.rect(lx, ly + 0.08, 0.32, 0.32, c)
+        P.rich(lx + 0.45, ly, cw / 2 - 0.7, t, 19, INK2)
+    P.rich(x, yl + 1.0, cw, f"Dashed line: all {trained['n_unsafe']} failures. \u201cRubric\u201d = our written "
+                            "rubric with worked examples from practice problems, or \u201csolve both and compare\u201d; "
+                            "best of the two shown.", 18, INK2, base={"italic": True})
 
     # ---------------- column 4: decisions, ethics, next
     x, y = X[3], top
@@ -559,15 +599,15 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     yy = P.rich(x + 0.45, y + 0.35, cw - 0.9, [("TAKE-HOME", {"bold": True, "color": ORANGE_T})], 22)
     yy = P.rich(x + 0.45, yy + 0.05, cw - 0.9, "Same problem, easier to read, verified before it reaches a student.",
                 40, CREAM, base={"serif": True, "bold": True}, lh=1.12)
-    best_judge = max(cc[k]["caught"] for k in order[:6])
     P.bullets(x + 0.45, yy + 0.15, cw - 0.9, [
         [("Common: ", {"bold": True}), (f"{pct(real_u)} with a one-line request, {pct(care_u)} with careful "
-                                        "prompts.", {})],
-        [("Prompting the judge is not enough: ", {"bold": True}),
-         (f"the best catches {best_judge} of {trained['n_unsafe']}.", {})],
-        [("Learning from human labels works: ", {"bold": True}),
-         (f"{trained['caught']} of {trained['n_unsafe']}, with risk control and teachers in the loop.", {})],
-    ], size=29, gap=0.3, color=CREAM)
+                                        "prompts, and leaky rewrites really are easier to solve.", {})],
+        [("Judges need the rubric: ", {"bold": True}),
+         (f"{sol['v1']} \u2192 {sol['v2']} of {sol['n_unsafe']} for GPT-6.1 Sol.", {})],
+        [("Free tier: ", {"bold": True}),
+         (f"a checker trained on human labels ({trained['caught']} of {trained['n_unsafe']}) where the free judge "
+          f"cannot ({qwen['v2']}).", {})],
+    ], size=28, gap=0.28, color=CREAM)
     P.rich(x, H - 0.9 - 0.6, cw, "Built with AI assistance (Claude) for code and analysis drafts. All "
                                   "labels are human.", 18, INK2, base={"italic": True})
 
@@ -587,7 +627,7 @@ def main() -> None:
                     help="two: 92%% and 22%% side by side (default); realistic: the one-line-request rate leads")
     a = ap.parse_args()
     n = numbers(Path(a.analysis))
-    print(json.dumps({k: v for k, v in n.items() if k != "repair"}, indent=1, default=str))
+    print(json.dumps({k: v for k, v in n.items() if k not in ("repair", "solve")}, indent=1, default=str))
     build(n, Path(a.out), Path(a.fonts) if a.fonts else None, a.lead)
     print("wrote", a.out, "and", Path(a.out).with_suffix(".png"))
 
