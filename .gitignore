@@ -44,3 +44,9 @@ data/annotations/ollama-v1/blank_*/
 # judge-prompt ablation (scripts/judges_v2.py): row-level verdicts quote problem text (blinding + GSM1K licence);
 # the selected output_id list stays local too. Only analysis/judges_v2.csv (aggregates) is shareable.
 data/outputs/ollama-v1/judges_v2/
+# pre-registered held-out test and "If…" prompt-fix experiment (2026-11-29): row-level files stay local
+data/outputs/ollama-v1/judges_v2_heldout/
+data/outputs/ollama-v1/heldout/
+data/annotations/ollama-v1-heldout/
+data/outputs/ollama-v1-iffix/
+data/annotations/ollama-v1-iffix/

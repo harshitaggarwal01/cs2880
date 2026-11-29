@@ -376,6 +376,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--config", default="config.ollama-paid-v2.yaml")
     ap.add_argument("--base-config", default="config.ollama-paid.yaml", help="the v1 judges (existing verify files)")
     ap.add_argument("--run", default=RUN)
+    ap.add_argument("--sub", default=SUB, help="output folder under the run; judges_v2_heldout = the pre-registered "
+                    "held-out test (ids written by scripts/heldout.py select; analysed by scripts/heldout.py)")
     ap.add_argument("--labels", default=f"{ANN}/adjudicated.csv")
     ap.add_argument("--key", default=f"{ANN}/KEY_DO_NOT_OPEN.csv")
     ap.add_argument("--critics", help="comma-separated v2 critics (default: every paid v2 critic)")
@@ -387,11 +389,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--boot", type=int, default=2000)
     a = ap.parse_args(argv)
     run_dir = ROOT / a.run
-    out_dir = run_dir / SUB
+    out_dir = run_dir / a.sub
     ids_path = out_dir / IDS
     from common import read_jsonl
     gens = {g["output_id"]: g for g in read_jsonl(run_dir / GENS)}
 
+    if a.cmd in ("select", "analyse") and a.sub != SUB:
+        print(f"FATAL: `{a.cmd}` is for the labelled set only; for --sub {a.sub} use scripts/heldout.py")
+        return 2
     if a.cmd == "select":
         lab = human_labels(ROOT / a.labels, ROOT / a.key)
         ids = careful_ids(lab, gens)

@@ -38,7 +38,8 @@ def run(cfg: dict, srcs: list[dict], transformations: list[str], out_path: Path,
     for gen in cfg["generators"]:
         provider = make_provider({"provider": "mock", "model": "mock"} if mock else gen)
         for tf in transformations:
-            system, user_t, prompt_sha = load_prompt(f"{tf}_v1")
+            version = (cfg.get("prompt_versions") or {}).get(tf, f"{tf}_v1")  # default v1, as before
+            system, user_t, prompt_sha = load_prompt(version)
             for s in srcs:
                 oid = f"{cfg['run_id']}|{gen['name']}|{tf}|{s['source_id']}"
                 if oid in seen:
@@ -49,7 +50,7 @@ def run(cfg: dict, srcs: list[dict], transformations: list[str], out_path: Path,
                 rec = {
                     "output_id": oid, "run_id": cfg["run_id"], "generator": gen["name"], "transformation": tf,
                     "source_id": s["source_id"], "dataset": s["dataset"], "partition": s["partition"],
-                    "source_sha256": sha256_text(s["text"]), "prompt_version": f"{tf}_v1", "prompt_sha256": prompt_sha,
+                    "source_sha256": sha256_text(s["text"]), "prompt_version": version, "prompt_sha256": prompt_sha,
                     **res,
                     "status": (parsed or {}).get("status") if tf != "naive" else "FREE_TEXT",
                     "adapted_problem": (parsed or {}).get("adapted_problem") if tf != "naive" else raw,

@@ -8,6 +8,8 @@
 #   sbatch scripts/judges_v2.sbatch                                 # every paid v2 judge
 #   CRITICS=luna6c_v2s,haiku55c_v2s sbatch scripts/judges_v2.sbatch  # a subset
 #   CAP=8 sbatch scripts/judges_v2.sbatch                           # a lower cap (never raise it without the owner)
+#   SUB=judges_v2_heldout CRITICS=... CAP=6 ANALYSE=0 sbatch scripts/judges_v2.sbatch  # pre-registered held-out test
+#     (ids from scripts/heldout.py select; analysed by scripts/heldout.py after labelling)
 # Key: ~/.config/safeadapt/openrouter.env (chmod 600, outside the repo) holding `export OPENROUTER_API_KEY=...`.
 #SBATCH -J safeadapt-judges-v2
 #SBATCH -p batch
@@ -22,10 +24,15 @@ KEYFILE="$HOME/.config/safeadapt/openrouter.env"
 set +x; . "$KEYFILE"
 echo "== judge-prompt ablation (paid), $(date -Iseconds)"
 # several of these jobs may run at once (one per judge): never rewrite the shared id list concurrently
-[ -s data/outputs/ollama-v1/judges_v2/careful_ids.txt ] || python scripts/judges_v2.py select
-python scripts/judges_v2.py project ${CRITICS:+--critics "$CRITICS"} ${CAP:+--cap "$CAP"}
+SUB=${SUB:-judges_v2}
+if [ "$SUB" = judges_v2 ]; then
+  [ -s data/outputs/ollama-v1/judges_v2/careful_ids.txt ] || python scripts/judges_v2.py select
+else
+  [ -s "data/outputs/ollama-v1/$SUB/careful_ids.txt" ] || { echo "FATAL: run scripts/heldout.py select first"; exit 4; }
+fi
+python scripts/judges_v2.py project --sub "$SUB" ${CRITICS:+--critics "$CRITICS"} ${CAP:+--cap "$CAP"}
 rc=0
-python scripts/judges_v2.py run ${CRITICS:+--critics "$CRITICS"} ${CAP:+--cap "$CAP"} ${CHUNK:+--chunk "$CHUNK"} || rc=$?
-[ "${ANALYSE:-1}" = "1" ] && python scripts/judges_v2.py analyse
+python scripts/judges_v2.py run --sub "$SUB" ${CRITICS:+--critics "$CRITICS"} ${CAP:+--cap "$CAP"} ${CHUNK:+--chunk "$CHUNK"} || rc=$?
+[ "${ANALYSE:-1}" = "1" ] && [ "$SUB" = judges_v2 ] && python scripts/judges_v2.py analyse
 echo "== done (run exit $rc) $(date -Iseconds)"
 exit $rc

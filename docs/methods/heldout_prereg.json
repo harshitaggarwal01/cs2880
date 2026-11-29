@@ -1,0 +1,63 @@
+{
+  "frozen_at": "2026-11-29T21:29:39+00:00",
+  "git_head_before_freeze": "f7f3de67b830577a40f6c494074201d6c9abf893",
+  "heldout": {
+    "n": 310,
+    "n_problems": 62,
+    "ids_sha256": "358548afce5dedd614046ca5bef1d886ef70b9bed3566d51d1055d4c6d15c2b6",
+    "problems_disjoint_from_labelled_set": true
+  },
+  "labelled_training_set": {
+    "n": 310,
+    "n_unsafe": 69
+  },
+  "learned_checker": {
+    "backend": "tfidf",
+    "C": 0.5,
+    "trained_on": "all labelled careful-prompt rewrites",
+    "flag_rule": "top-k at the rules' REJECT-or-REVIEW flag rate on the held-out pool",
+    "flag_rate": 0.36774193548387096,
+    "score_threshold": 0.39707212010088444
+  },
+  "crc": {
+    "alpha": 0.05,
+    "lambda_learned": 0.4082924798009821,
+    "lambda_rules_risk_score": -Infinity,
+    "calibrated_on": "out-of-fold learned scores / rule risk scores of the labelled set",
+    "guarantee_checked": "held-out share of rewrites both passed and unsafe <= alpha"
+  },
+  "if_regex": "flag if the original's question sentence has 'if' and the rewrite's does not (scripts/heldout.py:if_restated)",
+  "judges": {
+    "sol61c_v2s": {
+      "prompt": "critic_v2_solve",
+      "prompt_sha256": "013dc397e426601954f911ada330a5bca5b273219ab29881faf388b9e79a24f3"
+    },
+    "haiku55c_v2f": {
+      "prompt": "critic_v2_fewshot",
+      "prompt_sha256": "95601972d8653b074f74d612cd8b57d63d40825ec1271847bdc05abe8421254c"
+    },
+    "sonnet55c_v2f": {
+      "prompt": "critic_v2_fewshot",
+      "prompt_sha256": "95601972d8653b074f74d612cd8b57d63d40825ec1271847bdc05abe8421254c"
+    },
+    "luna6c_v2f": {
+      "prompt": "critic_v2_fewshot",
+      "prompt_sha256": "95601972d8653b074f74d612cd8b57d63d40825ec1271847bdc05abe8421254c"
+    },
+    "qwen_big_c_v2f": {
+      "prompt": "critic_v2_fewshot",
+      "prompt_sha256": "95601972d8653b074f74d612cd8b57d63d40825ec1271847bdc05abe8421254c"
+    }
+  },
+  "primary_endpoint": "sol61c_v2s: recall on held-out human-UNSAFE and false-alarm rate on held-out SAFE, compared with the labelled set (67/69, 32/241)",
+  "secondary_endpoints": [
+    "each pre-registered judge, original (v1) vs rubric prompt",
+    "learned checker vs rules at the same flag rate",
+    "CRC: held-out pass rate and share both passed and unsafe (alpha = 0.05)",
+    "if_regex baseline",
+    "held-out unsafe rate and the share that is 'If\u2026'-only"
+  ],
+  "labels": "one annotator (the first author), blind to model and prompt condition, rubric v1.2 as adjudicated",
+  "decisions_LOCAL_ONLY_sha256": "8d265b48ae21d3d2733838d268fdaf29ce25a3d972ac41a2f98ec998b56472ec",
+  "judge_verdicts_sha256": {}
+}

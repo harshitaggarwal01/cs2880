@@ -25,7 +25,12 @@ export OLLAMA_NUM_PARALLEL=$WORKERS
 CFG=config.ollama.yaml
 source scripts/oscar_ollama_env.sh
 echo "== judge-prompt ablation (free), CRITICS=$CRITICS node=$(hostname) start=$(date -Is)"
-[ -s data/outputs/ollama-v1/judges_v2/careful_ids.txt ] || python scripts/judges_v2.py select
-python scripts/judges_v2.py run --critics "$CRITICS" --allow-extract --workers "$WORKERS"
-python scripts/judges_v2.py analyse
+SUB=${SUB:-judges_v2}                       # judges_v2_heldout = the pre-registered held-out test
+if [ "$SUB" = judges_v2 ]; then
+  [ -s data/outputs/ollama-v1/judges_v2/careful_ids.txt ] || python scripts/judges_v2.py select
+else
+  [ -s "data/outputs/ollama-v1/$SUB/careful_ids.txt" ] || { echo "FATAL: run scripts/heldout.py select first"; exit 4; }
+fi
+python scripts/judges_v2.py run --sub "$SUB" --critics "$CRITICS" --allow-extract --workers "$WORKERS"
+[ "$SUB" = judges_v2 ] && python scripts/judges_v2.py analyse
 echo "done: end=$(date -Is)"
