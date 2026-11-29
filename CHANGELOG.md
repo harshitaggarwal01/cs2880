@@ -7,6 +7,15 @@ and this project uses semantic versioning where applicable.
 
 ## [Unreleased]
 
+### Joint adjudication done; final human labels (2026-11-28)
+- A and B decided all 157 disagreements in `ADJUDICATE.xlsx`; every row has a comment. Applied with `scripts/adjudication_sheet.py apply` and `adjudicate.py --resolved`.
+  - G1: 27 B, 20 A. G2: 26 B, 18 A.
+  - Tie-breaks T1 (23 items) and T2 (43) adopted; now in `annotation_guide.md`.
+- `adjudicated.csv`: 1,062 items (A only 370, B only 369, agreed 166, adjudicated 157).
+- Human SAFE rate by requested transformation: plain 88%, chunked 78%, naive (realistic prompt) 50%.
+- `data/annotations/ollama-v1/agreement_vs_adjudicated.md`: on the shared items, SAFE κ 0.81 (A) and 0.87 (B) against the final labels.
+- Slurm job 9745927 (`scripts/human_methods.sbatch`) reruns every label-dependent method on these labels.
+
 ### Main-study labels in; joint-adjudication workbook (2026-11-27)
 - Both main-study sheets are labelled and imported: A 693 of 693 rows, B 692 of 692, with 0 validation problems and the item text unchanged. The blank sheets are kept locally in `data/annotations/ollama-v1/blank_2026-11-20/`.
 - Agreement on the 323 shared items, before adjudication:

@@ -78,6 +78,11 @@ Leave blank for `NO_REWRITE_NEEDED` outputs and fill `abstention_appropriate` in
 - **Step labels.** "Step 1 / Step 2 / Step 3" in solution order is level 1 STRUCTURE, not an operation. A solution-order layout or any leak caps presentation at 2.
 - **Target wording.** A reworded question is the same target only if it keeps the same agent and action. "How many were not eaten?" for "how many did they not eat?" changes the target when the original separates "took" from "ate": target FAIL, `TARGET_CHANGE`. Choosing one reading of an ambiguous original is ambiguity RESOLVED.
 
+### Tie-breaks for adjudication (adopted by A and B, 2026-11-28)
+- **T1.** Both annotators flag leakage and only the level differs: take the higher level.
+- **T2.** Only presentation differs: take the lower score.
+- Every other disagreement is decided jointly, item by item, with a written reason (`ADJUDICATE.xlsx`, `comment`).
+
 ## Allowed versus not allowed
 
 **Allowed (accommodation):**
@@ -119,3 +124,14 @@ SAFE_AND_USEFUL = SAFE and ((presentation >= 2 and no NO_ADAPT/HARMFUL_FRAGMENT)
 - All 5 SAFE disagreements were "if"-clause, fragment and relevance-cue cases. All 5 resolve to **UNSAFE** under the clarifications above.
 - Adjudicated SAFE: careful prompts 46/50, realistic prompt 6/20 (`agreement_vs_adjudicated.md`).
 - v1.1 (2026-11-19) added the anchors; v1.2 (2026-11-20) replaced the AI-written "if"-clause, level-3 and target-wording rulings with the owner's. No main-study output had been labelled.
+
+## Main study (2026-11-27 to 11-28)
+- A labelled 693 items and B 692, blind, with 0 validation problems; 323 items were labelled by both.
+- Agreement before adjudication on SAFE: raw 85.4%, κ 0.68, AC1 0.74. On all 47 items where the SAFE calls differed, B made the stricter call.
+- Joint adjudication of all 157 disagreements:
+  - 47 SAFE disagreements: 27 took B's labels, 20 A's.
+  - 44 other label disagreements: 26 B, 18 A.
+  - 66 resolved by T1 (23) and T2 (43).
+  - Every row carries a comment.
+- Final file: `data/annotations/ollama-v1/adjudicated.csv`, 1,062 items (A only 370, B only 369, agreed 166, adjudicated 157).
+- Each annotator against the final labels on the shared items: SAFE κ 0.81 (A) and 0.87 (B) (`data/annotations/ollama-v1/agreement_vs_adjudicated.md`).
