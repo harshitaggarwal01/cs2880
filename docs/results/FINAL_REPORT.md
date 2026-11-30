@@ -376,5 +376,6 @@ Done on 2026-11-29: the held-out test of the judge prompts, the learned checker 
 - **Review analyses:** `src/review_extras.py` writes `judges_careful.csv`, `sensitivity.csv` and `ltt_trained.csv`; `scripts/review_followups.py` writes `judges_v2_if_split.csv` and `agreement_by_condition.csv`.
 - **Held-out test (§5.10):** `scripts/heldout.py select | sheet | freeze | freeze-judges | analyse`; judges with `SUB=judges_v2_heldout` on `scripts/judges_v2.sbatch` and `scripts/judges_v2_free.sbatch`; pre-registration `docs/methods/heldout_prereg.json`.
 - **Prompt fix (§5.11):** `sbatch scripts/iffix.sbatch` (config `config.ollama-iffix.yaml`, prompt `prompts/chunked_v2.txt`), then `scripts/iffix.py compare | sheet | analyse-labels`.
+- **Slides:** `docs/deck/SafeAdapt-Math_final.pptx` (15 slides with speaker notes; `scripts/build_final_deck.py`, which needs python-pptx and takes every number from the poster's data loader).
 - **Inspection game (§5.8):** `python src/inspection_game.py`. **Active PPI (§5.9):** `python src/active_ppi.py evaluate`; `plan` picks items to label for a new tool.
 - **Machine-generated report:** `docs/results/ollama-v1_human_report.md`. Technical appendix: `docs/video/TECHNICAL_APPENDIX.md`.

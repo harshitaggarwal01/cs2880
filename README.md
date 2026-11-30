@@ -12,6 +12,7 @@ rewrites of math word problems (plain language, chunking) stay accommodations, a
 |---|---|
 | **The poster** (Nov 30, 48×36 in) | [`docs/poster/SafeAdapt-Math_poster.pdf`](docs/poster/SafeAdapt-Math_poster.pdf) · fallback layout [`…_fallback.pdf`](docs/poster/SafeAdapt-Math_poster_fallback.pdf) |
 | **The final report** (methods, every result, limits) | [`docs/results/FINAL_REPORT.md`](docs/results/FINAL_REPORT.md) |
+| **The slides** (15, final results, speaker notes) | [`docs/deck/SafeAdapt-Math_final.pptx`](docs/deck/SafeAdapt-Math_final.pptx) |
 | Likely questions at the poster, with answers | [`docs/poster/VISITOR_QA.md`](docs/poster/VISITOR_QA.md) |
 | The laptop demo (offline, no key) | [`docs/poster/DEMO_RUNBOOK.md`](docs/poster/DEMO_RUNBOOK.md) · app [`demo/app.py`](demo/app.py) |
 | What comes next (plan, costs, literature) | [`docs/plan/NEXT_PHASE.md`](docs/plan/NEXT_PHASE.md) |

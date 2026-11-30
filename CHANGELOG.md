@@ -7,6 +7,9 @@ and this project uses semantic versioning where applicable.
 
 ## [Unreleased]
 
+### Final-results slides (2026-11-29)
+- `docs/deck/SafeAdapt-Math_final.pptx`: 15 slides in the Nov 23 deck's style, with speaker notes, built by `scripts/build_final_deck.py`. Every number comes from `build_poster.numbers()`, so the slides, poster and report agree; two new figures (`fig_final_prompt.png`, `fig_final_judges.png`). The Nov 23 video deck stays as the record of the video.
+
 ### Held-out test, prompt fix, inspection game, active PPI (2026-11-29, evening)
 - **Affiliation:** Harvard COMPSCI 2880 on the poster, fallback poster, report and survey (matches the README).
 - **Pre-registered held-out test** (`scripts/heldout.py`, `docs/methods/heldout.md`, `heldout_prereg.json`, `analysis/heldout.csv`; report §5.10). The 310 never-labelled careful-prompt rewrites of 62 problems. The checker, risk-control threshold, baselines and judge prompts were frozen and hashed before labelling; the first author labelled all 310 by hand, blind to model and condition (no second annotator). Results:
