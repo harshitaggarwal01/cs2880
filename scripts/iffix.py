@@ -194,7 +194,12 @@ def cmd_analyse_labels(boot: int) -> int:
          "v1": float((1 - v2.v1_final_SAFE).mean()), "v2": float((1 - v2.SAFE).mean()), "diff": diff[0],
          "diff_lo": diff[1], "diff_hi": diff[2]},
         {"outcome": "re-labelled v1 items: agreement with final labels", "n": len(re_),
-         "agreement": float((re_.SAFE == re_.final).mean())}])
+         "agreement": float((re_.SAFE == re_.final).mean()),
+         "relabel_safe_where_final_unsafe": int(((re_.SAFE == 1) & (re_.final == 0)).sum()),
+         "relabel_unsafe_where_final_safe": int(((re_.SAFE == 0) & (re_.final == 1)).sum())}]
+        + [{"outcome": f"human unsafe rate, v2 vs v1 twin | {gen}", "n": len(g),
+            "v1": float((1 - g.v1_final_SAFE).mean()), "v2": float((1 - g.SAFE).mean())}
+           for gen, g in v2.groupby("generator")])
     dest = RUN1 / "analysis" / "iffix_labels.csv"
     out.to_csv(dest, index=False)
     print(out.to_markdown(index=False, floatfmt=".3f"), f"\n-> {dest}")

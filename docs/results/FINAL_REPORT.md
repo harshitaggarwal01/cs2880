@@ -324,7 +324,8 @@ Added 2026-11-29 (`scripts/iffix.py`, `docs/methods/iffix.md`, `analysis/iffix.c
 
 - The free checker's REJECT-or-REVIEW rate on chunked rewrites falls from 57% to 42% (−15 points, CI −21 to −9). The critic's UNSAFE rate (1.6% → 1.3%) and the share of usable rewrites (67%) do not change.
 - **Reading.** One sentence fixes most of Gemma's "If…" restatements and almost none of Qwen's. Prompting helps, partly and model by model, so a check after rewriting is still needed. A one-line pattern rule catches this failure cheaply (§5.10).
-- **Pending:** a blind human spot check (40 v2 rewrites whose v1 twin has a final label, mixed with 20 already-labelled v1 rewrites as a consistency check).
+- **Human spot check** (`analysis/iffix_labels.csv`; 40 v2 rewrites whose v1 twin has a final label, 30 of them from "if" problems, mixed blind with 20 already-labelled v1 rewrites). The first author judged 30% of the v2 rewrites unsafe; their v1 twins' final labels say 55% (−25 points, CI −41 to −11). By rewriter: Gemma 79% → 32% (19 pairs), Qwen 33% → 29% (21 pairs), the same pattern as the label-free endpoint.
+- **Caveat on the spot check.** The v2 labels come from one lenient annotator, the v1 labels from adjudication. On the 20 re-labelled v1 rewrites the annotator agreed with the final labels 18 times, and both disagreements were the two unsafe items, marked safe. Part of the −25 points is therefore annotator leniency, not the prompt; the label-free result above carries no such bias.
 
 ## 6. Ethics and broader impact
 
