@@ -25,6 +25,7 @@ The two authors labelled 1,062 rewrites, blind to the rewriter model; 323 were d
 - **Easier to solve, measured:** rewrites that leak (nearly all from the one-line request) raise a weak model's accuracy on the original question. Gemma 3 1B goes from 36% to 60%; Llama 3.2 3B from 78% to 86%. SAFE rewrites leave accuracy unchanged.
 - **AI judges need the rubric.** With a generic prompt, the judges catch 5–15 of the 69 careful-prompt failures. Given our written rubric, GPT-6.1 Sol catches 67, Claude Haiku 52 and Claude Sonnet 49. The free local Qwen 32B judge stays at 5. Almost all of the gain is on the "If…" rule, and false alarms rise (Sol: 12 → 32 of 241 safe rewrites); the prompts were scored on the same rewrites, so a held-out test comes next.
 - **A small checker trained on our labels** catches 55 of 69, tested on problems it never saw.
+- **One prompt sentence helps, model by model:** asking the chunked prompt to keep the "If…" in the question cuts that restatement from 87% to 56% of rewrites (Gemma 98% → 42%, Qwen 76% → 69%), so checking is still needed.
 - **Pre-registered held-out test** (62 new problems, one annotator): GPT-6.1 Sol with the rubric catches 40 of 43 failures at 15% false alarms, the learned checker 38, and risk control keeps rewrites both passed and unsafe at 1.6% (target ≤ 5%).
 - **Risk control:** with that checker's score, conformal risk control auto-passes 47% of careful-prompt rewrites while keeping the expected share both passed and unsafe under 5% (observed 2.4%). The rule-based score passes none.
 
@@ -259,7 +260,7 @@ Two weak open models, Llama 3.2 3B and Gemma 3 1B, solved each of the 111 origin
 - **Reproducibility:**
   - 93% of regenerations with the fixed seed are text-identical.
   - Human SAFE flipped on 2 of the 10 regenerations whose text changed.
-- **Cost:** one university A40 GPU, about 21.5 hours of wall time and 6,259 local LLM calls to write, check and repair every rewrite, with no API fees. The solve test and the free rubric-prompt judge added about 2 GPU-hours. Paid frontier judges cost $11.42 for the judge comparison and $9.19 for the rubric-prompt test. Teacher time is the real cost: the 1.5 minutes per flagged rewrite is a planning figure, not a measurement.
+- **Cost:** one university A40 GPU, about 21.5 hours of wall time and 6,259 local LLM calls to write, check and repair every rewrite, with no API fees. The solve test and the free rubric-prompt judge added about 2 GPU-hours. Paid frontier judges cost $11.42 for the judge comparison, $9.19 for the rubric-prompt test and $5.32 for the held-out test ($25.93 in all). The prompt-fix experiment took about 2.5 GPU-hours and the held-out free judge about 10 minutes, at no fee. Teacher time is the real cost: the 1.5 minutes per flagged rewrite is a planning figure, not a measurement.
 
 ### 5.8 Incentives: an inspection game with measured detection rates
 
@@ -346,13 +347,18 @@ Added 2026-11-29 (`scripts/iffix.py`, `docs/methods/iffix.md`, `analysis/iffix.c
 
 ## 7. Next steps
 
+Done on 2026-11-29: the held-out test of the judge prompts, the learned checker and risk control (§5.10), and a first prompt fix (§5.11). The full plan, with cost and time estimates and literature, is `docs/plan/NEXT_PHASE.md`.
 
-- Co-design the rubric with special-education teachers, students and families.
+- Audit the tools teachers actually use (ChatGPT, Gemini, Claude, Diffit, MagicSchool, Khanmigo) with the capture harness and active, stratified PPI (§5.9): about 30 labels per tool.
+- Co-design the rubric with special-education teachers, students and families, and settle the "If…" rule with dense labels and a behavioural test (rubric v1.3).
+- A second, non-author annotator on the held-out set.
 - Grow the trained checker with more human labels. It is already the strongest free layer on careful-prompt rewrites.
 - Make repair keep the readability gains as well as the task.
 - Separate assessment mode (the strict rubric) from practice mode, where an IEP can authorize supports.
 - Field the teacher-prompt survey, so the one-line request is measured rather than assumed.
-- Get blind labels from a special-education teacher, an annotator who is not an author, and test the rubric judge prompts on new labelled items (§5.4).
+- Get blind labels from a special-education teacher, an annotator who is not an author.
+- Replace the 1B–3B solve test with simulated-student item response theory, which tracks real NAEP difficulty.
+- A teacher-review study measuring how accurately teachers catch flagged rewrites, and automation bias.
 - Run a student study measuring learning gains from verified rewrites.
 - Extend to more languages, more rewriters and subjects beyond arithmetic.
 
@@ -367,5 +373,8 @@ Added 2026-11-29 (`scripts/iffix.py`, `docs/methods/iffix.md`, `analysis/iffix.c
   - `data/annotations/ollama-v1/adjudicated.csv` (local; it contains problem text);
   - agreement: `data/annotations/ollama-v1/agreement_vs_adjudicated.md`.
 - **Poster:** `docs/poster/SafeAdapt-Math_poster.pdf`, with the fallback layout in `SafeAdapt-Math_poster_fallback.pdf` (`scripts/build_poster.py --lead two|realistic`).
-- **Review analyses:** `src/review_extras.py` writes `judges_careful.csv`, `sensitivity.csv` and `ltt_trained.csv`.
+- **Review analyses:** `src/review_extras.py` writes `judges_careful.csv`, `sensitivity.csv` and `ltt_trained.csv`; `scripts/review_followups.py` writes `judges_v2_if_split.csv` and `agreement_by_condition.csv`.
+- **Held-out test (§5.10):** `scripts/heldout.py select | sheet | freeze | freeze-judges | analyse`; judges with `SUB=judges_v2_heldout` on `scripts/judges_v2.sbatch` and `scripts/judges_v2_free.sbatch`; pre-registration `docs/methods/heldout_prereg.json`.
+- **Prompt fix (§5.11):** `sbatch scripts/iffix.sbatch` (config `config.ollama-iffix.yaml`, prompt `prompts/chunked_v2.txt`), then `scripts/iffix.py compare | sheet | analyse-labels`.
+- **Inspection game (§5.8):** `python src/inspection_game.py`. **Active PPI (§5.9):** `python src/active_ppi.py evaluate`; `plan` picks items to label for a new tool.
 - **Machine-generated report:** `docs/results/ollama-v1_human_report.md`. Technical appendix: `docs/video/TECHNICAL_APPENDIX.md`.

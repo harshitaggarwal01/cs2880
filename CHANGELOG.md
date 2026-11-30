@@ -7,6 +7,33 @@ and this project uses semantic versioning where applicable.
 
 ## [Unreleased]
 
+### Held-out test, prompt fix, inspection game, active PPI (2026-11-29, evening)
+- **Affiliation:** Harvard COMPSCI 2880 on the poster, fallback poster, report and survey (matches the README).
+- **Pre-registered held-out test** (`scripts/heldout.py`, `docs/methods/heldout.md`, `heldout_prereg.json`, `analysis/heldout.csv`; report §5.10). The 310 never-labelled careful-prompt rewrites of 62 problems. The checker, risk-control threshold, baselines and judge prompts were frozen and hashed before labelling; the first author labelled all 310 by hand, blind to model and condition (no second annotator). Results:
+  - GPT-6.1 Sol + rubric: 40 of 43 at 15% false alarms;
+  - Sonnet 35, Haiku 28, Luna 21, free Qwen 5;
+  - original prompts: 2–9;
+  - learned checker: 38;
+  - conformal risk control: 65% passed, 1.6% both passed and unsafe (≤ 5%).
+  - Paid spend $5.32.
+- **"If…" prompt fix** (`prompts/chunked_v2.txt`, `scripts/iffix.py`, `config.ollama-iffix.yaml`; report §5.11). One added sentence cuts "if" restatements in chunked rewrites from 87% to 56% (Gemma 98% → 42%, Qwen 76% → 69%). The human spot check gives 55% → 30% unsafe, partly annotator leniency.
+- **Inspection game** (`src/inspection_game.py`; report §5.8). Measured checker recall and false alarms set the audit rate that deters the one-line request. Precision matters for incentives, not only recall.
+- **Active, stratified PPI** (`src/active_ppi.py`; report §5.9). About 107 labels match the precision of 300 random ones; a planner picks items to label for new tools.
+- **Poster:**
+  - the held-out result in "How we fix it", the footnote and the take-home;
+  - a prompt-fix bullet;
+  - "Fixed in advance" mentions the held-out test;
+  - paid spend;
+  - an updated "What's next".
+- **Docs:**
+  - README rewritten as the landing page (results, status, links);
+  - next-phase plan with literature (`docs/plan/NEXT_PHASE.md`);
+  - visitor Q&A 9;
+  - stale docs marked with pointers.
+- **Fixes:**
+  - the free-judge job defaults to an 8k context × 6 slots (16k × 8 spilled to the CPU);
+  - `collect_outputs` takes per-transformation prompt versions (default v1, unchanged).
+
 ### Pre-print review fixes (2026-11-29)
 Three independent reviews (numbers, methods and claims, code and demo) are kept outside the repo. Each finding was re-checked with the project's own pipeline before any change.
 - **New analyses** (`scripts/review_followups.py`):

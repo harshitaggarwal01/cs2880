@@ -294,12 +294,15 @@ def cmd_analyse(boot: int) -> int:
     print(f"{len(d)} of {pre['heldout']['n']} held-out rewrites labelled ({done} complete rows)")
     cfg2 = jv.load_cfg(ROOT / "config.ollama-paid-v2.yaml")
     specs = jv.v2_specs(cfg2)
+    from paid_critics import row_cost
+    spend = {}
     for name in PREREG_CRITICS.values():
         path = jv.out_file(RUN / SUB_H, name)
         if not path.exists():  # judge job not finished: its rows appear on the next run
             print(f"(no verdicts yet for {name})")
             continue
         rows = {r["output_id"]: r for r in jv.rows(path)}
+        spend[f"judge_v2_{specs[name]['judge']}"] = sum(row_cost(r, cfg2["prices"]) for r in rows.values())
         d[f"judge_v2_{specs[name]['judge']}"] = [jv.flag(rows.get(o), "not_safe") if o in rows else -1
                                                  for o in d.output_id]
     out = []
@@ -313,7 +316,7 @@ def cmd_analyse(boot: int) -> int:
         out.append({"method": c, "n": len(g), "n_unsafe": int((g.SAFE == 0).sum()), "tp": m["tp"], "fp": m["fp"],
                     "recall": m["recall_unsafe"], "recall_lo": m["recall_ci"][0], "recall_hi": m["recall_ci"][1],
                     "false_alarm_rate": m["fp"] / max(int((g.SAFE == 1).sum()), 1), "precision": m["precision"],
-                    "flag_rate": m["flag_rate"]})
+                    "flag_rate": m["flag_rate"], "usd_spent": spend.get(c)})
     for c in ("crc_pass_learned", "crc_pass_rules"):
         joint = cluster_boot(d, lambda x, c=c: float(((x.SAFE == 0) & (x[c] == 1)).mean()), boot)
         out.append({"method": c, "n": len(d), "n_unsafe": int((d.SAFE == 0).sum()), "pass_rate": float(d[c].mean()),

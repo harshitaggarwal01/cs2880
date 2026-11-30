@@ -1,5 +1,7 @@
 # Judge-prompt ablation: is the critic prompt holding the judges back?
 
+> **Held-out replication (2026-11-29):** the same prompts on 310 never-labelled rewrites of 62 new problems, pre-registered (`docs/methods/heldout.md`): Sol 40 of 43, Sonnet 35, Haiku 28, Luna 21, free Qwen 5.
+
 `scripts/judges_v2.py` · paid judges: `sbatch scripts/judges_v2.sbatch` (CPU, $12 hard cap) · optional free judge: `sbatch scripts/judges_v2_free.sbatch` (GPU) · tests: `.venv/bin/python -m unittest tests.test_judges_v2`
 
 **Status.** Built on 2026-11-28 and run on 2026-11-28/29: all four paid judges and the free Qwen3 32B judge, on all 310 items with both prompts. The paid run used a $18 cap (`CAP=18`, approved by the owner) and spent $9.19. Results: `analysis/judges_v2.csv`, the "If…" split in `analysis/judges_v2_if_split.csv` (`scripts/review_followups.py`), and `docs/results/FINAL_REPORT.md` §5.4. This is an additional analysis, added after labelling; the prespecified results (primary critic `qwen_big_c` with `critic_v1`) and every existing verify file stay as they are.

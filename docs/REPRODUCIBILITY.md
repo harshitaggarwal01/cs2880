@@ -63,3 +63,7 @@ writes sources, adaptations, verifier rows, labels, aggregate cost, analysis CSV
 `CHECKSUMS.sha256` and `MANIFEST.json`. GSM1K and GSM-IC appear as ids and labels only; red-team and external-tool rows are
 omitted. The bundle contains no timestamps of its own, so packaging the same inputs at the same commit reproduces its
 `CHECKSUMS.sha256`; the commit SHA in `MANIFEST.json` makes the checksum change when the commit does.
+
+## Free-tier run `ollama-v1` and the 2026-11-29 additions
+
+The reported results come from `config.ollama.yaml` on OSCAR (`scripts/oscar_ollama.sbatch`, then `scripts/human_methods.sbatch`). The held-out test, the prompt fix, the inspection game and active PPI are listed with their commands in `docs/results/FINAL_REPORT.md` §8. Row-level files (generations, verdicts, sheets, keys) stay local; every number in the report is in `data/outputs/ollama-v1/analysis/`, and the held-out pre-registration hashes are in `docs/methods/heldout_prereg.json`.

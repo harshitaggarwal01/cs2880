@@ -1,5 +1,8 @@
 # SafeAdapt-Math: Project Overview (structure, methods, code, future)
 
+> **Historical (2026-11-02).** Branch `dev-phases` no longer exists; work continues on `oscar-free-tier` (`main` mirrors it). Current state: `README.md`, `docs/results/FINAL_REPORT.md`, `docs/plan/NEXT_PHASE.md`.
+
+
 *Quick reference, updated Nov 2, 2026. Branch `dev-phases`.*
 
 ## 1. What the project does

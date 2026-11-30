@@ -2,6 +2,8 @@
 
 `scripts/heldout.py` · jobs: `scripts/judges_v2.sbatch` and `scripts/judges_v2_free.sbatch` with `SUB=judges_v2_heldout` · tests: `.venv/bin/python -m unittest tests.test_heldout` · pre-registration: `docs/methods/heldout_prereg.json`
 
+**Status (2026-11-29):** done. GPT-6.1 Sol + rubric 40 of 43 (15% false alarms); learned checker 38; CRC 1.6% both passed and unsafe. Results in `analysis/heldout.csv` and FINAL_REPORT §5.10.
+
 ## Why
 The rubric judge prompts, the learned checker and conformal risk control were all built after the labels existed and were scored on the same 310 labelled careful-prompt rewrites (FINAL_REPORT §5.4–5.5; the 2026-11-29 reviews). This test scores them on items nobody has labelled or looked at.
 

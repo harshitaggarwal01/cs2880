@@ -1,71 +1,69 @@
-# SafeAdapt-Math
+# SafeAdapt-Math: when "easier to read" becomes "easier to solve"
 
-**Preserving the math while simplifying the words: auditing and verifying LLM accessibility adaptations of math word problems.**
-Harvard COMPSCI 2880 (AI for Social Impact), Fall 2026.
+**Auditing AI accessibility rewrites of math word problems for students with disabilities.**
+Harvard COMPSCI 2880 (AI for Social Impact), Fall 2026 · Harshit Aggarwal · Cathy Liu.
+
+An accommodation keeps the task and changes how it is presented; a modification changes the task. We test whether AI
+rewrites of math word problems (plain language, chunking) stay accommodations, and how to check them automatically.
 
 ## Start here
 
 | If you want… | Read |
 |---|---|
-| Latest check-in (Nov 3): progress and first real results | [`docs/checkin_1.md`](docs/checkin_1.md) · slides [`docs/SafeAdapt-Math_checkin1.pptx`](docs/SafeAdapt-Math_checkin1.pptx) |
-| Structure, methods, code map and future plans | [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) |
-| Picking up the work (agent or teammate): remaining tasks, rules, commands | [`docs/plan/AGENT_PROMPT_NEXT.md`](docs/plan/AGENT_PROMPT_NEXT.md) |
-| Running the free tier on OSCAR (Ollama): agent prompt | [`docs/plan/AGENT_PROMPT_OSCAR.md`](docs/plan/AGENT_PROMPT_OSCAR.md) |
-| Presentation content (progress, Nov 2026) | [`docs/slides_progress_2.md`](docs/slides_progress_2.md) |
-| The plan in one page | [`docs/one_page_brief.md`](docs/one_page_brief.md) |
-| Real outputs and checker verdicts from our runs (Nov 2 API pilot + earlier pilot) | [`docs/run_examples.md`](docs/run_examples.md) |
-| Real LLM outputs to show the professor | [`docs/professor_examples.md`](docs/professor_examples.md) |
-| The full project plan | [`docs/dossier.md`](docs/dossier.md) |
-| What to read, in order | [`docs/reading_list.md`](docs/reading_list.md) |
-| **Labelling: quick start** (Excel sheets with dropdowns) | [`docs/LABELLING_GUIDE.md`](docs/LABELLING_GUIDE.md) |
-| How to label outputs (full rubric) | [`docs/annotation_guide.md`](docs/annotation_guide.md) |
-| What was wrong in the earlier documents | [`docs/source_audit.md`](docs/source_audit.md) |
-| Which models and settings, and why | [`docs/model_selection.md`](docs/model_selection.md) |
-| The earlier ChatGPT documents (superseded) | [`docs/archive/`](docs/archive/) |
+| **The poster** (Nov 30, 48×36 in) | [`docs/poster/SafeAdapt-Math_poster.pdf`](docs/poster/SafeAdapt-Math_poster.pdf) · fallback layout [`…_fallback.pdf`](docs/poster/SafeAdapt-Math_poster_fallback.pdf) |
+| **The final report** (methods, every result, limits) | [`docs/results/FINAL_REPORT.md`](docs/results/FINAL_REPORT.md) |
+| Likely questions at the poster, with answers | [`docs/poster/VISITOR_QA.md`](docs/poster/VISITOR_QA.md) |
+| The laptop demo (offline, no key) | [`docs/poster/DEMO_RUNBOOK.md`](docs/poster/DEMO_RUNBOOK.md) · app [`demo/app.py`](demo/app.py) |
+| What comes next (plan, costs, literature) | [`docs/plan/NEXT_PHASE.md`](docs/plan/NEXT_PHASE.md) |
+| Method notes (one per method) | [`docs/methods/`](docs/methods/) |
+| The labelling rubric (v1.2) | [`docs/annotation_guide.md`](docs/annotation_guide.md) · quick guide [`docs/LABELLING_GUIDE.md`](docs/LABELLING_GUIDE.md) |
+| What changed, and when | [`CHANGELOG.md`](CHANGELOG.md) |
+| Reproducing the runs | [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md) · report §8 |
+| Earlier material (check-ins, plan, dossier) | [`docs/checkin_1.md`](docs/checkin_1.md) · [`docs/dossier.md`](docs/dossier.md) · [`docs/plan/ROADMAP.md`](docs/plan/ROADMAP.md) |
 
-## Status (2026-11-02)
-- **Done:**
-  - design frozen;
-  - 134 source problems sampled and frozen (`data/frozen/`);
-  - prompts v1 frozen;
-  - real pilot run on the 10 dev problems (`pilot/`, 70 outputs, preliminary labels);
-  - code for generation, verification, repair, annotation sheets and analysis;
-  - passing offline tests, including a mock end-to-end run.
-- **Done on `dev-phases` (Nov 2):**
-  - all four phases coded: one-command pipeline (`src/run_phase1.py`, `Makefile`), ledger, report, variance check,
-    calibration tooling, GSM-IC option, Anthropic-only config; Phase 2 methods, Phase 3 audit harness/survey/demo,
-    Phase 4 release packaging;
-  - 108 offline tests pass; statistical review of conformal, PPI and the logit done (fixes in `CHANGELOG.md`);
-  - **real Anthropic pilot** (`data/outputs/anthropic-v1/`): 40 rewrites (Haiku, Sonnet × plain, chunked) on the
-    10 dev problems, fully verified: 17 PASS / 22 REVIEW / 1 REJECT, 40/40 answers recompute equal, $1.19 total.
-    Two checker false-alarm sources were found (see `docs/plan/HANDOFF_PHASE1.md`);
-  - calibration sheets for the 70-item relabel (`data/calibration/pilot/`).
-- **Nov 11–15:**
-  - Checker v1.1/v1.1.1 (dev only).
-  - Open-model (Qwen) generator × critic matrix.
-  - Option-2 lean labelling with PPI.
-  - Cost estimator, hard cap and budget/mid/full tiers.
-  - Every future method coded (online bandit + off-policy evaluation, Stackelberg audit game, Dawid–Skene critic ensemble, small open checker, weighted conformal, iterated red-team, multilingual/science/hint-level adapters).
-  - 221 tests.
-- **Nov 16:** annotator A finished the 70 calibration labels (preliminary: careful prompts 92% SAFE vs realistic prompt 30%; the AI labeller missed 5 of 18 unsafe). Free Ollama tier built for OSCAR (branch `oscar-free-tier`).
-- **In progress:** annotator B's calibration labels (critical path); the free dev pilot on OSCAR.
-- **Next:**
-  1. Tune the two checker false-alarm rules on the dev problems; re-verify the pilot (about $1).
-  2. Both teammates label `data/calibration/pilot/sheet_{A,B}.csv` blind, check agreement, freeze rubric v1.
-  3. Main generation `make phase1` (about $20), then annotation.
+## Results (human labels; details and caveats in the final report)
+
+- **Rewrites change the task.** Of rewrites by three free AI models (Qwen 14B, Gemma 12B, Llama 3B), 92% made with a
+  one-line teacher request change the task (277 of 300), and 22% even with careful prompts (69 of 310). Most
+  careful-prompt failures restate an "If…" condition as a fact; without that rule, 5% still fail.
+- **Leaky rewrites are easier to solve:** they raise a 1B model's accuracy from 36% to 60%.
+- **AI judges need the rubric.** With a generic prompt, judges catch 5–15 of the 69 careful-prompt failures; given our
+  rubric, GPT-6.1 Sol catches 67. In a pre-registered held-out test on 62 new problems it caught 40 of 43, at 15% false
+  alarms. The free local judge cannot use the rubric (5 of 69; 5 of 43 held out).
+- **Free tier:** a checker trained on our labels catches 55 of 69 (38 of 43 held out); with conformal risk control it
+  auto-passes 47% of careful rewrites while keeping rewrites both passed and unsafe under 5%.
+- **One prompt sentence helps, model by model:** "keep the If… in the question" cuts that restatement from 87% to 56%.
+- **Labels:** 1,062 rewrites labelled by the two authors on a written rubric; 323 double-labelled (κ 0.68, 0.33 on
+  careful prompts); every disagreement settled jointly.
+
+## Status (2026-11-29)
+
+- **Done:** generation, checking and repair on one OSCAR GPU (run `ollama-v1`, $0 in API fees); 1,062 human labels,
+  adjudicated; every prespecified method on the human labels; paid frontier judges ($25.93 in all); the review fixes;
+  the held-out test; the "If…" prompt fix; the inspection game; active, stratified PPI; the poster and the report.
+- **Running:** nothing.
+- **Next:** see [`docs/plan/NEXT_PHASE.md`](docs/plan/NEXT_PHASE.md) (tools audit, expert labels and rubric v1.3,
+  harder math, simulated-student difficulty, a teacher-review study).
 
 ## Branches and runs
-`main` holds the check-in state (what was reviewed and shown); `dev-phases` is active development and may be
-mid-change. Two run ids are defined: `main-v1` is the cross-family design in `config.example.yaml` (GPT-6 Luna and
-Gemini 3.8 Flash under audit, Claude as critic; needs `OPENAI_API_KEY` and `GEMINI_API_KEY`), and `anthropic-v1`
-(`config.anthropic.yaml`) is an Anthropic-only run that can start now with just `ANTHROPIC_API_KEY`. The caveat on
-`anthropic-v1`: generators, critic and extractor come from the same model family, so correlated errors are not
-controlled and verifier results from it are a dry run, not the audit.
+
+`main` and `oscar-free-tier` hold the same history; `oscar-free-tier` is the working branch (the poster's QR code
+links to it). The reported run is `ollama-v1` (`config.ollama.yaml`, free open-weight models on OSCAR) with paid
+judges in `config.ollama-paid.yaml` and `config.ollama-paid-v2.yaml`. Row-level outputs, labelling sheets and keys stay
+local (blinding and the GSM1K licence); aggregates are in `data/outputs/ollama-v1/analysis/`. The earlier
+`anthropic-v1` and cross-family `main-v1` configs are kept for reference.
 
 ## Roadmap
-Phase-by-phase plan and open decisions: [`docs/plan/ROADMAP.md`](docs/plan/ROADMAP.md).
+
+Phase-by-phase history and decisions: [`docs/plan/ROADMAP.md`](docs/plan/ROADMAP.md). Next phase:
+[`docs/plan/NEXT_PHASE.md`](docs/plan/NEXT_PHASE.md).
 
 ## Quick start
+
+The reported run used the OSCAR free tier: `sbatch scripts/oscar_ollama.sbatch` (generation, checking, repair, sheets),
+then `sbatch scripts/human_methods.sbatch` once labels exist; the 2026-11-29 additions are listed in report §8. The
+generic pipeline below works with API models:
+
 ```bash
 python -m pip install -r requirements.txt
 python src/fetch_data.py                      # GSM8K + ASDiv into data/raw/ (checksums verified)

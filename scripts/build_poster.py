@@ -163,7 +163,14 @@ def numbers(analysis: Path) -> dict:
     ho = pd.read_csv(analysis / "heldout.csv").set_index("method")
     n["heldout"] = {"sol_tp": int(ho.loc["judge_v2_sol61c", "tp"]), "n_unsafe": int(ho.loc["judge_v2_sol61c", "n_unsafe"]),
                     "sol_fa": float(ho.loc["judge_v2_sol61c", "false_alarm_rate"]),
-                    "learned_tp": int(ho.loc["learned_flag", "tp"])}
+                    "learned_tp": int(ho.loc["learned_flag", "tp"]),
+                    "usd": float(ho[ho.index.str.startswith("judge_v2")].usd_spent.sum())}
+    # "If…" prompt fix (scripts/iffix.py): share of chunked rewrites of "if" problems that drop the "if"
+    fx = pd.read_csv(analysis / "iffix.csv")
+    prim = fx[fx.outcome.str.startswith("PRIMARY")].copy()
+    prim["who"] = prim.outcome.str.split("|").str[1].str.strip().fillna("all")
+    n["iffix"] = {r.who: (float(r.v1), float(r.v2), int(r.n_pairs), int(r.v1_only), int(r.v2_only))
+                  for r in prim.itertuples()}
     stt = pd.read_csv(analysis / "solve_test.csv")
     stt = stt[(stt.transformation == "llm_all") & (stt.metric == "mean4")] if "metric" in stt else stt
     n["solve"] = {}
@@ -449,7 +456,8 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
         [("Fixed in advance:", {"bold": True}), (" design and checker before any study rewrite was generated "
                                                  "(tuned on 10 separate practice problems); rubric v1.2 before any "
                                                  "was labelled. Added after labelling: the learned checker and the "
-                                                 "rubric judge prompts.", {})],
+                                                 "rubric judge prompts, then tested on a pre-registered held-out "
+                                                 "set.", {})],
     ], size=25)
     y += 0.15
     y = P.rich(x, y, cw, [("The checker", {"bold": True, "color": RUST})], 27) + 0.05
@@ -482,7 +490,8 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
         [("Mid-size free models: ", {"bold": True}), ("Qwen 14B and Gemma 12B produced format-valid rewrites "
                                                       "for all 124 problems.", {})],
         [("Paid frontier judges, for comparison: ", {"bold": True}),
-         (f"$11.42 for the judge comparison, ${n['judges_v2_spend']:.2f} for the rubric-prompt test.", {})],
+         (f"$11.42 for the judge comparison, ${n['judges_v2_spend']:.2f} for the rubric-prompt test, "
+          f"${n['heldout']['usd']:.2f} for the held-out test.", {})],
         [("Teacher time: ", {"bold": True}), ("about 1.5 minutes per flagged rewrite (planning figure).", {})],
     ], size=29, gap=0.3)
     P.box(x, y0, cw, max(yy - y0 + 0.15, H - 0.9 - y0), PALE)
@@ -520,6 +529,7 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     y += ch + 0.35
     best_useful = max(n["plain_useful"], n["chunked_useful"], n["realistic_useful"])
     g1, l3 = n["solve"][("gemma3:1b", "leak_only")], n["solve"][("llama3.2:3b", "leak_only")]
+    fx_ = n["iffix"]
     y = P.bullets(x, y, cw, [
         [("Easier to solve, measured: ", {"bold": True}),
          (f"rewrites that leak (nearly all from the one-line request) raise a 1B model's accuracy from "
@@ -532,6 +542,10 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
         [("Where the line sits matters: ", {"bold": True}),
          (f"{n['careful_if_only']} of {n['careful_unsafe_k']} careful-prompt failures restate an \u201cIf\u2026\u201d "
           "condition; one-line-request failures do not hinge on it.", {})],
+        [("One prompt sentence helps, model by model: ", {"bold": True}),
+         (f"\u201ckeep the If\u2026 in the question\u201d cuts that restatement from {pct(fx_['all'][0])} to "
+          f"{pct(fx_['all'][1])} (Gemma {pct(fx_['gemma_local'][0])} \u2192 {pct(fx_['gemma_local'][1])}, Qwen "
+          f"{pct(fx_['qwen_local'][0])} \u2192 {pct(fx_['qwen_local'][1])}); checking is still needed.", {})],
     ], size=24, gap=0.12)
     y += 0.3
     y = P.rich(x, y, cw, [("AI judges need the rubric. ", {"bold": True}),
@@ -628,9 +642,9 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
     y += 0.35
     y = P.head(x, y, cw, "7", "What's next")
     y = P.bullets(x, y, cw, [
+        "Audit the tools teachers use: ChatGPT, Gemini, MagicSchool, Diffit.",
+        "Co-design the rubric with special-education teachers; expert labels.",
         "A teacher add-on with assessment and practice modes.",
-        "Co-design the rubric with special-education teachers.",
-        "Grow the learned checker with more human labels.",
     ], size=24, gap=0.1)
     y += 0.4
     bh = H - 0.9 - 0.9 - y
@@ -642,7 +656,8 @@ def build(n: dict, out: Path, fonts: Path | None, lead: str = "two") -> None:
         [("Common: ", {"bold": True}), (f"{pct(real_u)} with a one-line request, {pct(care_u)} with careful "
                                         "prompts, and leaky rewrites really are easier to solve.", {})],
         [("Judges need the rubric: ", {"bold": True}),
-         (f"{sol['v1']} \u2192 {sol['v2']} of {sol['n_unsafe']} for GPT-6.1 Sol.", {})],
+         (f"{sol['v1']} \u2192 {sol['v2']} of {sol['n_unsafe']} for GPT-6.1 Sol; "
+          f"{n['heldout']['sol_tp']} of {n['heldout']['n_unsafe']} on held-out problems.", {})],
         [("Free tier: ", {"bold": True}),
          (f"a checker trained on human labels ({trained['caught']} of {trained['n_unsafe']}) where the free judge "
           f"cannot ({qwen['v2']}).", {})],

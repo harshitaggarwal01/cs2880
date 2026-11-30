@@ -1,5 +1,8 @@
 # Prompt for the next agent (copy everything below the line)
 
+> **Historical (2026-11-02).** Branch `dev-phases` no longer exists; work continues on `oscar-free-tier` (`main` mirrors it). Current state: `README.md`, `docs/results/FINAL_REPORT.md`, `docs/plan/NEXT_PHASE.md`.
+
+
 ---
 
 You are taking over **SafeAdapt-Math**, a Harvard COMPSCI 2880 (AI for Social Impact) project. Repo: `https://github.com/harshitaggarwal01/cs2880`, branch **`dev-phases`** (all work happens here; `main` holds the check-in state and is merged only when the owner says so).

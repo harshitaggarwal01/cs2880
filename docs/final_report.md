@@ -1,5 +1,8 @@
 # SafeAdapt-Math: final report (SKELETON)
 
+> **Superseded.** This was the pre-results skeleton. The final report is `docs/results/FINAL_REPORT.md`.
+
+
 **Status:** skeleton. Results sections hold placeholders only. Nothing below "TBD" may be filled from memory, from the pilot, or from the constructed stress cases: every number must come from the CSV named in its placeholder, and the CSV must be cited next to the number.
 
 **Title (working):** Preserving the math while simplifying the words: auditing and verifying LLM accessibility adaptations of math word problems
