@@ -2,7 +2,7 @@
 
 **Auditing AI accessibility rewrites of math word problems.** Final report, Harvard COMPSCI 2880 (AI for Social Impact), Fall 2026.
 
-Harshit Aggarwal · Cathy Liu · December 2026 · code and data: `harshitaggarwal01/cs2880`, branch `oscar-free-tier`
+Harshit Aggarwal · Cathy Liu · December 2026 · code and data: `harshitaggarwal01/cs2880` (branch `main`)
 
 ## Abstract
 

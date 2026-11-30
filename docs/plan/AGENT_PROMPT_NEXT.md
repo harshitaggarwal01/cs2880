@@ -1,6 +1,6 @@
 # Prompt for the next agent (copy everything below the line)
 
-> **Historical (2026-11-02).** Branch `dev-phases` no longer exists; work continues on `oscar-free-tier` (`main` mirrors it). Current state: `README.md`, `docs/results/FINAL_REPORT.md`, `docs/plan/NEXT_PHASE.md`.
+> **Historical (2026-11-02).** Branch `dev-phases` no longer exists; `oscar-free-tier` was merged into `main` and deleted on 2026-11-30; work continues on `main`. Current state: `README.md`, `docs/results/FINAL_REPORT.md`, `docs/plan/NEXT_PHASE.md`.
 
 
 ---

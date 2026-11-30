@@ -48,8 +48,8 @@ rewrites of math word problems (plain language, chunking) stay accommodations, a
 
 ## Branches and runs
 
-`main` and `oscar-free-tier` hold the same history; `oscar-free-tier` is the working branch (the poster's QR code
-links to it). The reported run is `ollama-v1` (`config.ollama.yaml`, free open-weight models on OSCAR) with paid
+`main` is the only branch (`oscar-free-tier` was merged into it and deleted on 2026-11-30; the poster's QR code
+opens the repository root). The reported run is `ollama-v1` (`config.ollama.yaml`, free open-weight models on OSCAR) with paid
 judges in `config.ollama-paid.yaml` and `config.ollama-paid-v2.yaml`. Row-level outputs, labelling sheets and keys stay
 local (blinding and the GSM1K licence); aggregates are in `data/outputs/ollama-v1/analysis/`. The earlier
 `anthropic-v1` and cross-family `main-v1` configs are kept for reference.

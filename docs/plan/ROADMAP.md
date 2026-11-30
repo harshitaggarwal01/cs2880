@@ -56,7 +56,7 @@ Detailed phase docs: [PHASE1.md](PHASE1.md) · [PHASE2.md](PHASE2.md) · [PHASE3
 
 ## Status (update at each gate)
 
-**2026-11-29:** all four phases ran on the free OSCAR tier (`ollama-v1`) with human labels; results in `docs/results/FINAL_REPORT.md`, next steps in `docs/plan/NEXT_PHASE.md`. `dev-phases` was merged and deleted; `main` mirrors `oscar-free-tier`. The table below is the November history.
+**2026-11-29:** all four phases ran on the free OSCAR tier (`ollama-v1`) with human labels; results in `docs/results/FINAL_REPORT.md`, next steps in `docs/plan/NEXT_PHASE.md`. `dev-phases` was merged and deleted; on 2026-11-30 `oscar-free-tier` was merged into `main` and deleted, so `main` is the only branch. The table below is the November history.
 
 | Item | Status |
 |---|---|

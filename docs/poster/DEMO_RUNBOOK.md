@@ -10,7 +10,7 @@ The demo is `demo/app.py`, a Streamlit app with two modes. Neither needs a model
 1. Get the code. Use **Python 3.11 or newer** (the tested setup is 3.11 with Streamlit 1.67; a Mac's default `python3` may be 3.9):
 
    ```bash
-   git clone -b oscar-free-tier https://github.com/harshitaggarwal01/cs2880.git
+   git clone https://github.com/harshitaggarwal01/cs2880.git
    cd cs2880
    python3.11 -m venv .venv
    source .venv/bin/activate

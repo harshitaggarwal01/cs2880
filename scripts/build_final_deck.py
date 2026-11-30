@@ -404,7 +404,7 @@ def build(template: Path, out: Path) -> None:
                f"({qwen['v2']}), with risk control on what passes.", {"color": LIGHT})]]
     T(s, L, Inches(2.4), W, Inches(3.5), paras, 21, space=18)
     T(s, L, Inches(6.4), W, Inches(0.4),
-      "Poster, report, code and data: github.com/harshitaggarwal01/cs2880 (branch oscar-free-tier)", 14, MUTE)
+      "Poster, report, code and data: github.com/harshitaggarwal01/cs2880", 14, MUTE)
     S.append(s)
 
     for i, s in enumerate(S, 1):

@@ -1,5 +1,7 @@
 # Prompt for a Claude Code agent running on OSCAR (copy everything below the line)
 
+> **Historical (written 2026-11-16).** Branch `oscar-free-tier` was merged into `main` and deleted on 2026-11-30. Work on `main`; the branch instructions below are out of date. Current state: `README.md`, `docs/results/FINAL_REPORT.md`, `docs/plan/NEXT_PHASE.md`.
+
 ---
 
 You are running on **Brown's OSCAR cluster** for **SafeAdapt-Math** (Harvard COMPSCI 2880, AI for Social Impact). The project audits AI rewrites of math word problems: do accessibility rewrites (plain language, chunked) keep the same math, and do they leak the answer or the steps? Your job is to run the **free tier**: open-weight models served by **Ollama** on an OSCAR GPU, at $0.

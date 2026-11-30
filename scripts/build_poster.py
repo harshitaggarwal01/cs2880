@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 W, H = 48.0, 36.0
 CREAM, NAVY, RUST, BLUE, PALE, INK2 = "#F6F3EC", "#1B2A3A", "#B04E12", "#2F6690", "#ECE6DA", "#4A5866"
 C_BLUE, C_ORANGE, C_AQUA, GRID = "#2a78d6", "#eb6834", "#1baf7a", "#D9D2C3"
-REPO = "https://github.com/harshitaggarwal01/cs2880/tree/oscar-free-tier"
+REPO = "https://github.com/harshitaggarwal01/cs2880"   # repository root: opens main, survives branch changes
 CRITIC_NAMES = {"qwen_big_c": "Qwen 32B (free)", "gemma_c": "Gemma 12B (free)", "llama_small_c": "Llama 3B (free)",
                 "haiku55c": "Claude Haiku 5.5", "sonnet55c": "Claude Sonnet 5.5", "luna6c": "GPT-6 Luna",
                 "sol61c": "GPT-6.1 Sol"}
