@@ -26,7 +26,7 @@ The demo is `demo/app.py`, a Streamlit app with two modes. Neither needs a model
      data/outputs/ollama-v1/
    ```
 
-   `extractions.jsonl` is excluded on purpose: it is tracked in git, and the OSCAR copy holds GSM1K-derived text, so copying it would leave a modified file that a careless commit could push. Nothing in `data/outputs/` from OSCAR should ever be committed from the laptop.
+   `extractions.jsonl` is excluded because the demo doesn't need it and the clone already has the full copy (pushed 2026-11-29). Nothing in `data/outputs/` from OSCAR should ever be committed from the laptop.
 
 3. Test it:
 
