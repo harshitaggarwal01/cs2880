@@ -25,3 +25,6 @@ Both headline effects are prompt effects, and that is the point. The contributio
 
 **8. Your crab example: the rewrite also restates "If Bo has 40 crabs". Why isn't that the failure?**
 Its failure is the worse kind: it works out two of the three steps for the student. That kind is rare under careful prompts. The "If…" restatement is the common kind, and our labels are not fully consistent on it, which is one reason we report the careful-prompt rate both ways.
+
+**9. Can't you just fix the prompt?**
+Partly. We added one sentence to the chunked prompt ("keep the 'If…' condition in the question line"). Among rewrites of problems with an "if" question, the share that drop it fell from 87% to 56% (28 of 90 pairs fixed, none made worse). It fixed most of Gemma's (98% → 42%) and almost none of Qwen's (76% → 69%). So prompting helps model by model; a check after rewriting is still needed. (`iffix.csv`)

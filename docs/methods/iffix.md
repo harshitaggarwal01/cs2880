@@ -2,6 +2,8 @@
 
 `scripts/iffix.py` · job: `sbatch scripts/iffix.sbatch` (1 GPU, $0) · config: `config.ollama-iffix.yaml` (run `ollama-v1-iffix`) · prompt: `prompts/chunked_v2.txt`
 
+**Status (2026-11-29):** run (job 9771621, 2 h 27 min, $0). Label-free results in `analysis/iffix.csv` and FINAL_REPORT §5.11; the human spot check is pending.
+
 ## Why
 Most careful-prompt failures move an "If…" condition out of the question (54 of 69 fail only on that rule), and 36 of the 41 chunked failures involve it. The chunked prompt's rule "put the question alone on the last line" invites the move. If one added sentence fixes it, the careful-prompt failure is cheap to prevent.
 

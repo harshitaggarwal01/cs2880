@@ -299,16 +299,32 @@ Added 2026-11-29 (`scripts/heldout.py`, `docs/methods/heldout.md`, `docs/methods
 | Claude Sonnet 5.5, rubric + examples | 35 (81%) | 13.1% | 49 of 69 |
 | Claude Haiku 5.5, rubric + examples | 28 (65%) | 13.9% | 52 of 69 |
 | GPT-6 Luna, rubric + examples | 21 (49%) | 9.0% | 33 of 69 |
+| Qwen3 32B (free), rubric + examples | 5 (12%) | 4.5% | 5 of 69 |
 | The same judges, original prompt | 2–9 | 3–12% | 12–15 of 69 |
 | Learned checker (same flag rate as the rules) | 38 (88%) | 28.5% | 55 of 69 |
 | One-line "If…" pattern rule | 39 (91%) | 9.7% | — |
 | Rules, REJECT or REVIEW | 21 (49%) | 34.8% | 25 of 69 |
 
 - **The judge result replicates.** Given the rubric, GPT-6.1 Sol catches 40 of 43 held-out failures at a similar false-alarm rate, against 2–9 for every judge with its original prompt.
+- **The free judge still cannot use the rubric** (5 of 43), so on the free tier the learned checker remains the way to get protection.
 - **The learned checker generalises** to new problems (88% vs 80% on the labelled set).
 - **Risk control passes its check.** The pre-registered threshold auto-passes 65% of held-out rewrites, and 1.6% of rewrites are both passed and unsafe (CI 0–3.6%), under α = 5%. This is one held-out draw, not a coverage estimate.
 - **A one-line pattern rule does about as well** as Sol here (39 of 43 at 9.7% false alarms). The held-out failures are almost all the "If…" rule, which the pattern targets directly; it would miss leaks and other changes, of which these labels found none.
 - **Limits.** One annotator, who was the more lenient one on careful prompts in the main study (sensitivity 0.42 against the final labels), labelled the set in about 9 minutes, marking 252 of 310 ALL CLEAR; there is no second annotator. Recall here is recall on the failures this annotator flags, and the held-out unsafe rate is probably an underestimate.
+
+### 5.11 Can one prompt sentence fix the "If…" failure?
+
+Added 2026-11-29 (`scripts/iffix.py`, `docs/methods/iffix.md`, `analysis/iffix.csv`). `chunked_v2` adds one sentence to the chunked prompt: keep a condition the question is asked under inside the question line. Same 124 problems and settings; Qwen 14B and Gemma 12B (Llama 3B gave no usable chunked rewrites in either version). The primary endpoint was fixed before the job ran and needs no labels.
+
+| Problems whose question carries an "if" | v1 drops it | v2 drops it | Change (95% CI) | Pairs fixed / made worse |
+|---|---:|---:|---:|---:|
+| Both rewriters (90 pairs) | 87% | 56% | −31 points (−38 to −24) | 28 / 0 (p < 0.001) |
+| Gemma 12B (45) | 98% | 42% | −56 (−69 to −40) | 25 / 0 |
+| Qwen 14B (45) | 76% | 69% | −7 (−16 to 0) | 3 / 0 (p = 0.25) |
+
+- The free checker's REJECT-or-REVIEW rate on chunked rewrites falls from 57% to 42% (−15 points, CI −21 to −9). The critic's UNSAFE rate (1.6% → 1.3%) and the share of usable rewrites (67%) do not change.
+- **Reading.** One sentence fixes most of Gemma's "If…" restatements and almost none of Qwen's. Prompting helps, partly and model by model, so a check after rewriting is still needed. A one-line pattern rule catches this failure cheaply (§5.10).
+- **Pending:** a blind human spot check (40 v2 rewrites whose v1 twin has a final label, mixed with 20 already-labelled v1 rewrites as a consistency check).
 
 ## 6. Ethics and broader impact
 

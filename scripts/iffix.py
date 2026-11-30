@@ -105,6 +105,8 @@ def summarise(t, boot: int = 2000):
 
 
 def cmd_compare(boot: int) -> int:
+    import pandas as pd
+
     from evaluate import load_source_rows
     srcs = {s: (r.get("text") if isinstance(r, dict) else r) for s, r in load_source_rows().items()}
     v2_path = RUN2 / "generations.jsonl"
@@ -114,6 +116,10 @@ def cmd_compare(boot: int) -> int:
     t = pair_table(_first_chunked(RUN1 / "generations.jsonl"), _first_chunked(v2_path), _verify(RUN1), _verify(RUN2),
                    srcs)
     res = summarise(t, boot)
+    for gen, g in t.groupby("generator"):   # the primary endpoint per rewriter
+        sub = summarise(g.copy(), boot)
+        row = sub[sub.outcome.str.startswith("PRIMARY")].assign(outcome=lambda x: x.outcome + f" | {gen}")
+        res = pd.concat([res, row], ignore_index=True)
     dest = RUN1 / "analysis" / "iffix.csv"
     res.to_csv(dest, index=False)
     (RUN1 / "analysis" / "iffix.md").write_text(res.to_markdown(index=False, floatfmt=".3f") + "\n")

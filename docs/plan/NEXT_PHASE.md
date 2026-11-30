@@ -5,6 +5,7 @@ Plan v1 · 2026-11-29 · status from the repo at `c067282`.
 ## 0. Decisions taken 2026-11-29 and what is running
 
 - **Affiliation:** Harvard COMPSCI 2880 everywhere (poster, report, survey; `f7f3de6`).
+- **Results (2026-11-29 evening):** held-out test done (report §5.10: Sol + rubric 40/43 at 15% false alarms; free Qwen 5/43; learned checker 38/43; CRC 1.6% both passed and unsafe; labels by the first author only). Prompt fix done label-free (report §5.11: 'if' dropped 87% → 56%; Gemma 98% → 42%, Qwen 76% → 69%); the 60-row blind spot sheet `data/annotations/ollama-v1-iffix/sheet_F.xlsx` awaits labels, then `python scripts/iffix.py analyse-labels`. Paid spend today $5.32.
 - **Today (one day):**
   - **Held-out test (§3.1): pre-registered** in `c067282` (`docs/methods/heldout.md`, `heldout_prereg.json`). Judge jobs 9771622 (free Qwen, GPU) and 9771623 (four paid judges, cap $7, expected about $5.35) are queued. The owner labels `data/annotations/ollama-v1-heldout/sheet_H.xlsx` (310 rows, blind to model and prompt condition, about 5–6 h). After the judge jobs and before labelling: `python scripts/heldout.py freeze-judges` and commit; after labelling: `python scripts/heldout.py analyse`.
   - **"If…" prompt-fix (§3.0):** job 9771621 (1 GPU, $0) generates and checks `chunked_v2` rewrites, then `scripts/iffix.py compare`; then `iffix.py sheet` makes a 60-row blind spot-label sheet (`docs/methods/iffix.md`).

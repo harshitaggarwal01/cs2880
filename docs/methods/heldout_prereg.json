@@ -77,8 +77,8 @@
       "n_rows": 310
     },
     "qwen_big_c_v2f": {
-      "sha256": "240bc9f0064d3d1e7de9e58083126e4b0de18024dabf2d116437a14cdfd201af",
-      "n_rows": 20
+      "sha256": "10837c06ab4f369971ef89b665e77e8c4b52ad24249aee58794b86a02a14e73c",
+      "n_rows": 310
     }
   },
   "labels_received": {
@@ -87,5 +87,5 @@
     "note": "labels returned before the held-out judge jobs (9771622, 9771623) produced any verdict; the jobs read only frozen ids and prompts, never the annotation folder",
     "provenance": "labelled by hand by the first author (annotator A), blind to model and prompt condition; about 9 minutes for 310 items (252 marked ALL CLEAR); no second annotator (owner decision 2026-11-29)"
   },
-  "judges_frozen_at": "2026-11-29T23:05:34+00:00"
+  "judges_frozen_at": "2026-11-30T00:02:11+00:00"
 }
